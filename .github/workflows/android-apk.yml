@@ -54,17 +54,19 @@ jobs:
           "$SDKMANAGER" "$PKG"
 
       # Sign every build with the same debug key so a new APK installs over
-      # the old one (and keeps the app's saved data). Gradle signs debug
-      # builds with ~/.android/debug.keystore. Without the secret, Gradle
-      # makes a throwaway key and you must uninstall before each update.
+      # the old one (and keeps the app's saved data). android/app/build.gradle
+      # reads DEBUG_KEYSTORE_PATH. Without the secret, Gradle makes a
+      # throwaway key and you must uninstall before each update.
       - name: Restore stable debug signing key
         env:
           ANDROID_DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
           if [ -n "$ANDROID_DEBUG_KEYSTORE" ]; then
-            mkdir -p ~/.android
-            echo "$ANDROID_DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
-            echo "Using the stable debug key from the ANDROID_DEBUG_KEYSTORE secret"
+            KS="$RUNNER_TEMP/debug.keystore"
+            echo "$ANDROID_DEBUG_KEYSTORE" | tr -d ' \r\n' | base64 -d > "$KS"
+            echo "DEBUG_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+            echo "Using the stable debug key. Certificate fingerprint:"
+            keytool -list -keystore "$KS" -storepass android -alias androiddebugkey | grep 'SHA-256'
           else
             echo "::warning::ANDROID_DEBUG_KEYSTORE secret not set. This APK will not install over a previous build."
           fi
