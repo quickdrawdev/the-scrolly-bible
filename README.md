@@ -56,9 +56,25 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`. You can al
 
 1. Open the download link above in your phone's browser (or transfer an APK over USB).
 2. Open it. Android asks you to allow installs from that source (your browser or file manager). Allow it.
-3. Tap Install. Debug builds are signed with a debug key, so to upgrade later just install the new APK over the old one from the same build machine (GitHub Actions uses a fresh debug key each run, so you may need to uninstall first if Android refuses the update).
+3. Tap Install. Later builds install over it, as long as the stable signing key below is set up.
 
 With USB debugging on, `adb install -r app-debug.apk` also works.
+
+### Stable signing key (so updates install over the old version)
+
+Android only installs an update if it is signed with the same key as the installed app. The workflow signs with a key stored in the repo secret `ANDROID_DEBUG_KEYSTORE` (a base64-encoded debug keystore, store and key password `android`, alias `androiddebugkey`). If that secret is missing, every build gets a new key and you have to uninstall first, which also erases the app's saved data.
+
+To make your own key:
+
+```bash
+keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+
+```bash
+base64 -w0 debug.keystore
+```
+
+Paste the output into Settings → Secrets and variables → Actions → New repository secret, named `ANDROID_DEBUG_KEYSTORE`. Never commit the keystore.
 
 ## Web version (optional)
 
