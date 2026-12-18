@@ -32,7 +32,11 @@ Open the printed URL. On a desktop browser, use device emulation for a phone-siz
 
 ### Easiest: let GitHub build it
 
-Every push to `main` runs the **Build debug APK** workflow. Open the run under the Actions tab and download the `scrolly-spirit-debug-apk` artifact (a zip containing `app-debug.apk`).
+Every push to `main` runs the **Build debug APK** workflow and publishes the APK to a rolling "latest" release. On your phone, open:
+
+https://github.com/quickdrawdev/scrolly-spirit/releases/download/latest/scrolly-spirit-debug.apk
+
+The same APK is also attached to each workflow run as the `scrolly-spirit-debug-apk` artifact (needs a GitHub sign-in to download).
 
 ### Locally
 
@@ -50,7 +54,7 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`. You can al
 
 ## Install on your phone
 
-1. Copy `app-debug.apk` to the phone (download the Actions artifact on the phone, or transfer it over USB).
+1. Open the download link above in your phone's browser (or transfer an APK over USB).
 2. Open it. Android asks you to allow installs from that source (your browser or file manager). Allow it.
 3. Tap Install. Debug builds are signed with a debug key, so to upgrade later just install the new APK over the old one from the same build machine (GitHub Actions uses a fresh debug key each run, so you may need to uninstall first if Android refuses the update).
 
