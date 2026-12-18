@@ -53,7 +53,7 @@ Open the printed URL. On a desktop browser, use device emulation for a phone-siz
 
 Every push to `main` runs the **Build debug APK** workflow and publishes the APK to a rolling "latest" release. On your phone, open:
 
-https://github.com/quickdrawdev/scrolly-spirit/releases/download/latest/scrolly-spirit-debug.apk
+https://github.com/quickdrawdev/the-scrolly-bible/releases/download/latest/scrolly-spirit-debug.apk
 
 The same APK is also attached to each workflow run as the `scrolly-spirit-debug-apk` artifact (needs a GitHub sign-in to download).
 
@@ -155,6 +155,10 @@ This downloads the sources into `scripts/.cache/` (git-ignored), converts them, 
 Sources:
 - BSB: `https://bible.helloao.org/api/BSB/complete.json` (the official downloads on bereanbible.com would also work)
 - Tyndale Open Study Notes release 1.25, Tyndale's original unadapted zip from `https://tyndaleopenresources.com`
+
+## App icon
+
+A gold cross with a soft glow on warm charcoal. The design lives in `assets/icon.svg` (full icon) and `assets/icon-foreground.svg` (the adaptive-icon foreground layer). The launcher PNGs in `android/app/src/main/res/mipmap-*`, the splash screens and `public/favicon.svg` were rendered from it.
 
 ## Content credits
 
