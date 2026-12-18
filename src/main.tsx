@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core'
+import { TextZoom } from '@capacitor/text-zoom'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
@@ -11,9 +13,24 @@ import { getPosition } from './lib/storage'
 
 const root = createRoot(document.getElementById('root')!)
 
+/**
+ * Android's WebView ignores the system font size by default. Apply it, so
+ * the app follows Settings > Display > Font size like other apps do. The
+ * in-app text size setting multiplies on top of this.
+ */
+async function followSystemFontSize() {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    const { value } = await TextZoom.getPreferred()
+    await TextZoom.set({ value })
+  } catch {
+    // Not fatal: the app just keeps the default size.
+  }
+}
+
 // Everything the first screen needs is loaded before the first render, so
 // the theme, text size and reading position are right from the start.
-Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks()]).then(
+Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), followSystemFontSize()]).then(
   ([counts, position, settings, bookmarks]) => {
     const feed = buildFeed(counts, BSB_OMITTED_VERSES)
     applyTheme(settings.theme)

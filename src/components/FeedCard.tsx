@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useBsb, useNotes } from '../lib/data'
 import type { FeedItem } from '../lib/feed'
 import { useBookmarks } from '../lib/bookmarks'
 import { formatVerse } from '../lib/refs'
+import { useSettings } from '../lib/settings'
 import { useLongPress } from '../lib/useLongPress'
 import { BookmarkIcon, NotesIcon } from './icons'
 
@@ -97,9 +98,15 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
   const openNotes = () => {
     if (!longPress.consumeClick()) onOpenNotes(book, c, v)
   }
+  const noteLabel = noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}` : 'No study notes'
+
+  const cardRef = useRef<HTMLElement>(null)
+  const bodyRef = useRef<HTMLButtonElement>(null)
+  const { textScale } = useSettings().settings
+  useFitToCard(cardRef, bodyRef, [text, headings.length, textScale])
 
   return (
-    <section className="card verse-card" aria-label={reference}>
+    <section ref={cardRef} className="card verse-card" aria-label={reference}>
       <header className="verse-header">
         <p className="ref">
           {reference}
@@ -121,21 +128,24 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
         </div>
       </header>
 
-      {/* The whole verse is a button that opens the study notes. */}
-      <button
-        type="button"
-        className="verse-body"
-        onClick={openNotes}
-        {...longPress.handlers}
-        aria-label={`${reference}. ${noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}. ` : ''}Open study notes`}
-        aria-description="Press and hold for bookmark, copy and share"
-      >
+      {/* The whole verse is a button that opens the study notes. Screen
+          readers read its text, with the reference before and the note count
+          after (visually hidden). */}
+      <button ref={bodyRef} type="button" className="verse-body" onClick={openNotes} {...longPress.handlers}>
+        <span className="sr-only">{reference}. </span>
         {headings.map((h) => (
           <span className="section-heading" key={h}>
             {h}
           </span>
         ))}
         {text !== undefined && <span className={`verse ${sizeClass(text ?? '')}`}>{text}</span>}
+        <span className="sr-only"> ({noteLabel})</span>
+      </button>
+
+      {/* Press and hold is hard with a screen reader, so offer the same
+          actions as a separate button that only screen readers find. */}
+      <button type="button" className="sr-only" onClick={() => onVerseActions(book, c, v)}>
+        Bookmark, copy or share {reference}
       </button>
 
       {noteCount > 0 && (
@@ -146,6 +156,39 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
       )}
     </section>
   )
+}
+
+/**
+ * Shrinks a verse that would run off its card (very long verses at large text
+ * sizes) by setting --fit on the body. Area grows with the square of the font
+ * size, so scale by the square root of the overflow and re-measure.
+ */
+function useFitToCard(
+  cardRef: React.RefObject<HTMLElement | null>,
+  bodyRef: React.RefObject<HTMLElement | null>,
+  deps: unknown[],
+) {
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    const body = bodyRef.current
+    if (!card || !body) return
+    const fit = () => {
+      const style = getComputedStyle(card)
+      const available = card.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      let scale = 1
+      body.style.setProperty('--fit', '1')
+      for (let i = 0; i < 4 && body.offsetHeight > available && scale > 0.45; i++) {
+        scale *= Math.sqrt(available / body.offsetHeight) * 0.97
+        body.style.setProperty('--fit', scale.toFixed(3))
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(card)
+    return () => observer.disconnect()
+    // deps are passed in by the caller
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
 }
 
 /** Long verses get a smaller size so they fit one screen without scrolling. */

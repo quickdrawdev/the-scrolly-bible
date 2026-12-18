@@ -24,13 +24,41 @@
   --bg: #f6f1e7;
   --bg-raised: #fffaf1;
   --fg: #2b2620;
-  --muted: #7a6e60;
+  --muted: #6f6457;
   --faint: #ddd2c0;
   --accent: #94621f;
   color-scheme: light;
 }
 
 * { box-sizing: border-box; }
+
+/* Read by screen readers, not shown. Focusable ones appear when focused. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+button.sr-only:focus-visible {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 1rem);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  clip-path: none;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  outline: 2px solid var(--accent);
+}
 html, body, #root { margin: 0; height: 100%; overflow: hidden; }
 button { font: inherit; color: inherit; }
 
@@ -209,11 +237,11 @@ button { font: inherit; color: inherit; }
   white-space: pre-line; /* poetry lines */
   text-wrap: pretty;
 }
-.verse.size-xl { font-size: calc(1.75rem * var(--verse-scale)); }
-.verse.size-l  { font-size: calc(1.5rem * var(--verse-scale)); }
-.verse.size-m  { font-size: calc(1.3rem * var(--verse-scale)); }
-.verse.size-s  { font-size: calc(1.15rem * var(--verse-scale)); line-height: 1.45; }
-.verse.size-xs { font-size: calc(1rem * var(--verse-scale)); line-height: 1.45; }
+.verse.size-xl { font-size: calc(1.75rem * var(--verse-scale) * var(--fit, 1)); }
+.verse.size-l  { font-size: calc(1.5rem * var(--verse-scale) * var(--fit, 1)); }
+.verse.size-m  { font-size: calc(1.3rem * var(--verse-scale) * var(--fit, 1)); }
+.verse.size-s  { font-size: calc(1.15rem * var(--verse-scale) * var(--fit, 1)); line-height: 1.45; }
+.verse.size-xs { font-size: calc(1rem * var(--verse-scale) * var(--fit, 1)); line-height: 1.45; }
 
 .note-badge {
   position: absolute;
@@ -795,3 +823,6 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .panel, .actions, .actions-backdrop { animation: none; }
 }
+
+/* Keeps the screen-reader Previous / Next buttons inside the viewport. */
+.sr-nav { position: fixed; top: 0; left: 0; }

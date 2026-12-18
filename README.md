@@ -1,15 +1,32 @@
 # Scrolly Spirit
 
-A personal Android Bible reader. One verse per screen, swiped vertically like Shorts, with a light haptic tick on each verse. Tap a verse for study notes, and ask Claude to explain it in plain language.
+A personal Android Bible reader. One verse per screen, swiped vertically like Shorts. Tap a verse for study notes. The Bible text is the Berean Standard Bible and the notes are the Tyndale Open Study Notes, both bundled so the app works offline.
 
 Personal, non-commercial use. No accounts, no backend, no analytics.
 
-> Status: milestone 5 (navigation and settings). Book and chapter picker, press-and-hold to bookmark, copy or share a verse, a bookmarks list, and settings for theme, text size and haptics. "Explain this" (AI) comes in milestone 6.
+> Status: milestones 1 to 5 and 8 are done. "Explain this" (AI, milestone 6) and the CSB option (milestone 7) are on hold.
+
+## Using the app
+
+- **Swipe up or down** to move one verse at a time. Each book opens with a card showing its purpose, and each chapter has a divider card.
+- **Tap a verse** to open the Tyndale study notes for it. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
+- **Press and hold a verse** to bookmark, copy or share it.
+- **Books button** (top left) opens the book and chapter picker. **⋯** (top right) has Bookmarks and Settings.
+- **Settings**: dark, light or system theme, text size, and optional haptic ticks (off by default).
+- Your place, bookmarks and settings are saved on the phone. Everything works offline.
+
+## Accessibility
+
+- Text follows Android's font size setting, on top of the app's own text size slider.
+- Long verses shrink to fit the screen at large text sizes instead of being cut off.
+- With TalkBack, each verse is read in full with its reference and note count. Hidden "Previous verse" and "Next verse" buttons and a "Bookmark, copy or share" button stand in for swipes and press-and-hold, and each new verse is announced as it appears.
+- Light and dark themes meet WCAG AA contrast (4.5:1) for all text.
+- Animations are skipped when Android's "Remove animations" setting is on.
 
 ## Stack
 
 - Vite + React + TypeScript
-- Capacitor 9 for the Android app (`@capacitor/haptics`, `@capacitor/preferences`)
+- Capacitor 9 for the Android app, with the official plugins for app (back button), clipboard, haptics, preferences, share and text zoom
 - Plain CSS, no UI framework
 
 ## Setup

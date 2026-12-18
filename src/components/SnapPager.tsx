@@ -35,7 +35,11 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
   const rootRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(() => window.innerHeight)
-  const [base, setBase] = useState(index)
+  const [baseState, setBase] = useState(index)
+  // A long jump (picker, bookmark) never animates, so position everything
+  // around the destination straight away. Otherwise the render before the
+  // effect below catches up would span every page between the two points.
+  const base = Math.abs(index - baseState) > MAX_ANIMATED_JUMP ? index : baseState
   const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   // Drag state lives in refs so pointer moves never trigger a React render.
@@ -64,18 +68,22 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
 
   // Single place that moves the track whenever the target page changes.
   useLayoutEffect(() => {
+    if (baseState !== base) {
+      setBase(base) // long jump: catch the stored base up
+      return
+    }
     if (index === base) {
       setOffset(0, false)
       if (settled.current !== index) {
         settled.current = index
         onSettle?.(index)
       }
-    } else if (Math.abs(index - base) > MAX_ANIMATED_JUMP || reducedMotion.current) {
+    } else if (reducedMotion.current) {
       setBase(index)
     } else {
       setOffset(0, true) // the transitionend handler then moves base up to index
     }
-  }, [index, base, height, setOffset, onSettle])
+  }, [index, base, baseState, height, setOffset, onSettle])
 
   const go = useCallback(
     (next: number) => {

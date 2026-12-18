@@ -16,10 +16,12 @@ import { VerseActions, type VerseRef } from './components/VerseActions'
 import { loadBsb, loadItems } from './lib/data'
 import { findIndex, itemKey, type Feed } from './lib/feed'
 import { tick } from './lib/haptics'
-import { formatVerse } from './lib/refs'
+import { BOOK_BY_ID } from './lib/books'
+import { formatVerse, refName } from './lib/refs'
 import { useSettings } from './lib/settings'
 import { copyText, shareText, verseWithReference } from './lib/share'
 import { setPosition } from './lib/storage'
+import type { FeedItem } from './lib/feed'
 
 /** Full-screen panels. About opens on top of Settings. */
 type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
@@ -38,6 +40,8 @@ export default function App({ feed, initialIndex }: Props) {
   const [actionsFor, setActionsFor] = useState<VerseRef | null>(null)
   const [returnTo, setReturnTo] = useState<ReturnTo | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const settledOnce = useRef(false)
   const sheetRef = useRef<BottomSheetHandle>(null)
 
   const panel = panels[panels.length - 1] ?? null
@@ -72,6 +76,9 @@ export default function App({ feed, initialIndex }: Props) {
     (i: number) => {
       void setPosition(itemKey(feed.items[i]))
       if (settings.haptics) void tick(settings.hapticStrength)
+      // Screen readers hear each new card. Skip the first one on launch.
+      if (settledOnce.current) void describeItem(feed.items[i]).then(setAnnouncement)
+      settledOnce.current = true
     },
     [feed, settings.haptics, settings.hapticStrength],
   )
@@ -150,6 +157,22 @@ export default function App({ feed, initialIndex }: Props) {
 
   return (
     <>
+      {/* Swiping is awkward with TalkBack, so screen readers get buttons. */}
+      {!overlayOpen && (
+        <div className="sr-nav">
+          <button type="button" className="sr-only" onClick={() => setIndex((i) => Math.max(0, i - 1))}>
+            Previous verse
+          </button>
+          <button
+            type="button"
+            className="sr-only"
+            onClick={() => setIndex((i) => Math.min(feed.items.length - 1, i + 1))}
+          >
+            Next verse
+          </button>
+        </div>
+      )}
+
       <SnapPager
         count={feed.items.length}
         index={index}
@@ -228,10 +251,28 @@ export default function App({ feed, initialIndex }: Props) {
         />
       )}
 
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
+
       {/* Always in the page so screen readers announce new messages. */}
       <div className="toast" role="status" aria-live="polite">
         {toast}
       </div>
     </>
   )
+}
+
+/** What a screen reader says when a card lands. */
+async function describeItem(item: FeedItem): Promise<string> {
+  const name = BOOK_BY_ID.get(item.book)?.name ?? item.book
+  if (item.kind === 'book') return `${name}. Start of the book.`
+  if (item.kind === 'chapter') return `${refName(item.book)} ${item.c}. Start of the chapter.`
+  try {
+    const bsb = await loadBsb(item.book)
+    const text = bsb.chapters[item.c - 1]?.[item.v - 1] ?? ''
+    return `${formatVerse(item.book, item.c, item.v)}. ${text}`
+  } catch {
+    return formatVerse(item.book, item.c, item.v)
+  }
 }

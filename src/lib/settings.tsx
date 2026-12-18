@@ -1,6 +1,7 @@
 // App settings, stored on the device as one JSON value. Read once at launch
 // (before the first render, so the theme never flashes) and saved on change.
 
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { HapticStrength } from './haptics'
@@ -73,6 +74,10 @@ export function applyTheme(setting: ThemeSetting) {
   const theme = setting === 'system' ? (systemLight().matches ? 'light' : 'dark') : setting
   document.documentElement.dataset.theme = theme
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f1e7' : '#121110')
+  // Status and navigation bar icons: dark icons on the light theme, light on dark.
+  if (Capacitor.isNativePlatform()) {
+    void SystemBars.setStyle({ style: theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {})
+  }
 }
 
 export function applyTextScale(scale: number) {
