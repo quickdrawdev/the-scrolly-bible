@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 type Props = {
   count: number
   index: number
   onIndexChange: (index: number) => void
-  /** Called once the snap animation has landed on a new page. */
+  /** Called once the pager has landed on a page (after any animation). */
   onSettle?: (index: number) => void
   renderPage: (index: number) => ReactNode
   /** Pages rendered on each side of the current one. Everything else is unmounted. */
   overscan?: number
+  /** Ignore swipes, wheel and keys (e.g. while a sheet is open). */
+  disabled?: boolean
 }
 
 // Tuning. A release counts as a page turn if the finger travelled far enough
@@ -18,23 +20,28 @@ const FLICK_VELOCITY = 0.35 // px per ms
 const SNAP_MS = 200
 const SNAP_EASE = 'cubic-bezier(0.22, 0.9, 0.3, 1)' // quick start, firm stop
 const EDGE_RESISTANCE = 0.35 // drag dampening past the first/last page
+const MAX_ANIMATED_JUMP = 3 // further jumps (e.g. from the picker) snap instantly
 
 /**
  * Full-screen vertical pager. One page per screen, moved with a single
  * transform on a track so drags run on the compositor. We handle the gesture
  * ourselves instead of using native scroll snapping, because Android's fling
  * momentum makes the page glide slowly before it settles.
+ *
+ * Pages are positioned relative to `base`, the page the pager last settled
+ * on, so transforms stay small even 30,000 pages into the feed.
  */
-export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, overscan = 2 }: Props) {
+export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, overscan = 2, disabled = false }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(() => window.innerHeight)
+  const [base, setBase] = useState(index)
   const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
   // Drag state lives in refs so pointer moves never trigger a React render.
   const drag = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null)
   const animating = useRef(false)
-  const settledIndex = useRef(index)
+  const settled = useRef<number | null>(null)
 
   useEffect(() => {
     const el = rootRef.current
@@ -44,31 +51,31 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
     return () => ro.disconnect()
   }, [])
 
-  const land = useCallback(() => {
-    animating.current = false
-    if (settledIndex.current !== index) {
-      settledIndex.current = index
-      onSettle?.(index)
-    }
-  }, [index, onSettle])
-
   const setOffset = useCallback(
     (offset: number, animate: boolean) => {
       const track = trackRef.current
       if (!track) return
-      const ms = reducedMotion.current ? 0 : SNAP_MS
-      track.style.transition = animate && ms > 0 ? `transform ${ms}ms ${SNAP_EASE}` : 'none'
-      track.style.transform = `translate3d(0, ${-index * height + offset}px, 0)`
-      animating.current = animate && ms > 0
-      if (animate && ms === 0) land()
+      track.style.transition = animate ? `transform ${SNAP_MS}ms ${SNAP_EASE}` : 'none'
+      track.style.transform = `translate3d(0, ${(base - index) * height + offset}px, 0)`
+      animating.current = animate
     },
-    [index, height, land],
+    [base, index, height],
   )
 
-  // Whenever the index changes (swipe, wheel, key or external jump), snap to it.
-  useEffect(() => {
-    setOffset(0, settledIndex.current !== index)
-  }, [index, height, setOffset])
+  // Single place that moves the track whenever the target page changes.
+  useLayoutEffect(() => {
+    if (index === base) {
+      setOffset(0, false)
+      if (settled.current !== index) {
+        settled.current = index
+        onSettle?.(index)
+      }
+    } else if (Math.abs(index - base) > MAX_ANIMATED_JUMP || reducedMotion.current) {
+      setBase(index)
+    } else {
+      setOffset(0, true) // the transitionend handler then moves base up to index
+    }
+  }, [index, base, height, setOffset, onSettle])
 
   const go = useCallback(
     (next: number) => {
@@ -80,7 +87,7 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
   )
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (drag.current) return
+    if (disabled || drag.current) return
     drag.current = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, velocity: 0 }
   }
 
@@ -110,6 +117,7 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
     if (!d || d.id !== e.pointerId) return
     drag.current = null
     const offset = e.clientY - d.startY
+    if (offset === 0) return // a tap: leave it to the page's own click handlers
     // A finger that paused before lifting has no flick.
     const velocity = e.timeStamp - d.lastT > 80 ? 0 : d.velocity
     const flicked = Math.abs(velocity) > FLICK_VELOCITY
@@ -125,7 +133,7 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
   // Mouse wheel / trackpad: one page per gesture, ignored while animating.
   useEffect(() => {
     const el = rootRef.current
-    if (!el) return
+    if (!el || disabled) return
     let acc = 0
     let reset: number | undefined
     const onWheel = (e: WheelEvent) => {
@@ -141,21 +149,31 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [go, index])
+  }, [go, index, disabled])
 
   useEffect(() => {
+    if (disabled) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') go(index + 1)
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') go(index - 1)
+      else return
+      e.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, index])
+  }, [go, index, disabled])
 
   const pages = []
-  for (let i = Math.max(0, index - overscan); i <= Math.min(count - 1, index + overscan); i++) {
+  const first = Math.max(0, Math.min(base, index) - overscan)
+  const last = Math.min(count - 1, Math.max(base, index) + overscan)
+  for (let i = first; i <= last; i++) {
     pages.push(
-      <div className="pager-page" key={i} style={{ transform: `translate3d(0, ${i * height}px, 0)` }}>
+      <div
+        className="pager-page"
+        key={i}
+        aria-hidden={i !== index}
+        style={{ transform: `translate3d(0, ${(i - base) * height}px, 0)` }}
+      >
         {renderPage(i)}
       </div>,
     )
@@ -170,7 +188,15 @@ export function SnapPager({ count, index, onIndexChange, onSettle, renderPage, o
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <div className="pager-track" ref={trackRef} onTransitionEnd={(e) => e.target === trackRef.current && land()}>
+      <div
+        className="pager-track"
+        ref={trackRef}
+        onTransitionEnd={(e) => {
+          if (e.target !== trackRef.current || !animating.current) return
+          animating.current = false
+          setBase(index)
+        }}
+      >
         {pages}
       </div>
     </div>

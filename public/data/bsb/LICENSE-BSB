@@ -8,5 +8,6 @@ Committee. This text of God's Word has been dedicated to the public domain.
 Public domain since April 30, 2023: https://berean.bible/terms.htm
 
 Converted from https://bible.helloao.org/api/BSB/complete.json by
-scripts/build-data.ts. Verse wording is unchanged. Footnotes and section
-headings are kept separately, and Psalm titles are moved to the headings.
+scripts/build-data.ts. Verse wording is unchanged. Spacing around
+punctuation is normalized, footnotes and section headings are kept
+separately, and Psalm titles are moved to the headings.

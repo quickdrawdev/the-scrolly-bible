@@ -1,29 +1,72 @@
-import { useState } from 'react'
+import { App as NativeApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { useCallback, useEffect, useState } from 'react'
+import { FeedCard } from './components/FeedCard'
+import { IntroPanel } from './components/IntroPanel'
 import { SnapPager } from './components/SnapPager'
-
-// Placeholder verses until the real feed lands in milestone 3.
-const SAMPLE = [
-  { ref: 'John 1:1', text: 'In the beginning was the Word, and the Word was with God, and the Word was God.' },
-  { ref: 'John 1:2', text: 'He was with God in the beginning.' },
-  { ref: 'John 1:3', text: 'Through Him all things were made, and without Him nothing was made that has been made.' },
-  { ref: 'John 1:4', text: 'In Him was life, and that life was the light of men.' },
-  { ref: 'John 1:5', text: 'The Light shines in the darkness, and the darkness has not overcome it.' },
-]
+import { BSB_OMITTED_VERSES } from './lib/books'
+import { loadCounts } from './lib/data'
+import { buildFeed, findIndex, itemKey, type Feed } from './lib/feed'
+import { getPosition, setPosition } from './lib/storage'
 
 export default function App() {
+  const [feed, setFeed] = useState<Feed | null>(null)
   const [index, setIndex] = useState(0)
+  const [introBook, setIntroBook] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  // Lay out the feed and reopen at the saved position.
+  useEffect(() => {
+    Promise.all([loadCounts(), getPosition()]).then(
+      ([counts, saved]) => {
+        const f = buildFeed(counts, BSB_OMITTED_VERSES)
+        setIndex(findIndex(f, saved))
+        setFeed(f)
+      },
+      (err) => setError(String(err)),
+    )
+  }, [])
+
+  // Android back button: close an open panel first, otherwise leave the app.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const listener = NativeApp.addListener('backButton', () => {
+      if (introBook) setIntroBook(null)
+      else void NativeApp.exitApp()
+    })
+    return () => void listener.then((l) => l.remove())
+  }, [introBook])
+
+  const onSettle = useCallback(
+    (i: number) => {
+      if (feed) void setPosition(itemKey(feed.items[i]))
+    },
+    [feed],
+  )
+
+  const jumpTo = useCallback(
+    (key: string) => {
+      if (!feed) return
+      setIntroBook(null)
+      setIndex(findIndex(feed, key))
+    },
+    [feed],
+  )
+
+  if (error) return <p className="app-message">Could not load the Bible text. {error}</p>
+  if (!feed) return <div className="app-message" aria-busy="true" />
 
   return (
-    <SnapPager
-      count={SAMPLE.length}
-      index={index}
-      onIndexChange={setIndex}
-      renderPage={(i) => (
-        <section className="card">
-          <p className="ref">{SAMPLE[i].ref}</p>
-          <p className="verse">{SAMPLE[i].text}</p>
-        </section>
-      )}
-    />
+    <>
+      <SnapPager
+        count={feed.items.length}
+        index={index}
+        onIndexChange={setIndex}
+        onSettle={onSettle}
+        disabled={introBook !== null}
+        renderPage={(i) => <FeedCard item={feed.items[i]} onReadIntro={setIntroBook} />}
+      />
+      {introBook && <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={jumpTo} />}
+    </>
   )
 }

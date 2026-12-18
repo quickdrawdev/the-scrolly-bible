@@ -94,6 +94,18 @@ type HelloaoComplete = {
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /**
+ * Verse text arrives in pieces (split around footnote markers and red-letter
+ * spans) that we join with spaces. Undo the spaces that joining adds before
+ * closing punctuation, after opening brackets and quotes, and around em
+ * dashes, which the BSB sets closed: "Cush—writing".
+ */
+const tidyVerse = (s: string) =>
+  tidy(s)
+    .replace(/\s+([)\],.;:!?’”])/g, '$1')
+    .replace(/([([“‘])\s+/g, '$1')
+    .replace(/\s*—\s*/g, '—')
+
+/**
  * Flattens one verse to plain text. Poetry lines and explicit line breaks
  * become "\n" so the feed can show poetry as lines.
  */
@@ -119,7 +131,7 @@ function verseText(items: HelloaoVerseItem[], onHeading: (text: string, kind: 't
       lines[lines.length - 1] += ' ' + item.text
     }
   }
-  return lines.map(tidy).filter(Boolean).join('\n')
+  return lines.map(tidyVerse).filter(Boolean).join('\n')
 }
 
 function convertBsb(raw: HelloaoComplete): Map<string, BsbBookOut> {
@@ -561,6 +573,21 @@ Changes made in this conversion (see scripts/build-data.ts):
 These converted files are shared under the same license, CC BY-SA 4.0.
 `
 
+const LICENSE_BSB = `Berean Standard Bible (BSB)
+===========================
+
+The Holy Bible, Berean Standard Bible, BSB is produced in cooperation with
+Bible Hub, Discovery Bible, OpenBible.com, and the Berean Bible Translation
+Committee. This text of God's Word has been dedicated to the public domain.
+
+Public domain since April 30, 2023: https://berean.bible/terms.htm
+
+Converted from https://bible.helloao.org/api/BSB/complete.json by
+scripts/build-data.ts. Verse wording is unchanged. Spacing around
+punctuation is normalized, footnotes and section headings are kept
+separately, and Psalm titles are moved to the headings.
+`
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -592,7 +619,12 @@ async function main() {
   for (const [id, book] of bsb) await writeFile(path.join(OUT, 'bsb', `${id}.json`), JSON.stringify(book))
   for (const [id, book] of notes.books) await writeFile(path.join(OUT, 'notes', `${id}.json`), JSON.stringify(book))
   await writeFile(path.join(OUT, 'notes', 'items.json'), JSON.stringify(notes.items))
+  // Verse slots per chapter for every book, so the app can lay out the whole
+  // feed at launch without loading all 66 books: { "GEN": [31, 25, ...] }
+  const counts = Object.fromEntries([...bsb].map(([id, b]) => [id, b.chapters.map((c) => c.length)]))
+  await writeFile(path.join(OUT, 'bsb', 'counts.json'), JSON.stringify(counts))
   await writeFile(path.join(OUT, 'notes', 'LICENSE-NOTES'), LICENSE_NOTES)
+  await writeFile(path.join(OUT, 'bsb', 'LICENSE-BSB'), LICENSE_BSB)
   await writeFile(
     path.join(OUT, 'manifest.json'),
     JSON.stringify(

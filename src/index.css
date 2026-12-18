@@ -1,15 +1,39 @@
+/* Dark by default. Light mode and the theme setting arrive in milestone 5. */
 :root {
   --bg: #121110;
+  --bg-raised: #1c1a18;
   --fg: #ece6da;
   --muted: #8f877a;
+  --faint: #3a3632;
+  --accent: #d9b77e;
+  --serif: 'Iowan Old Style', 'Noto Serif', Georgia, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --verse-scale: 1; /* text size setting, milestone 5 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   color-scheme: dark;
   background: var(--bg);
   color: var(--fg);
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; }
+button { font: inherit; color: inherit; }
+
+.app-message {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---- Pager ---------------------------------------------------------------- */
 
 .pager {
   position: fixed;
@@ -31,30 +55,260 @@ html, body, #root { margin: 0; height: 100%; overflow: hidden; }
   inset: 0;
 }
 
+/* ---- Cards ---------------------------------------------------------------- */
+
 .card {
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 2rem;
+  align-items: center;
+  text-align: center;
+  padding: calc(var(--safe-top) + 4.5rem) 1.75rem calc(var(--safe-bottom) + 4rem);
   position: relative;
 }
 
-.ref {
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Book title card */
+.book-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: calc(2.75rem * var(--verse-scale));
+  line-height: 1.1;
+}
+
+.book-purpose {
+  max-width: 26rem;
+  min-height: 3em;
+  margin: 1.25rem 0 2rem;
+  font-family: var(--serif);
+  font-size: calc(1.05rem * var(--verse-scale));
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.pill {
+  padding: 0.7rem 1.4rem;
+  min-height: 44px;
+  border: 1px solid var(--faint);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.pill:active { background: var(--faint); }
+.pill:focus-visible, .icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.swipe-hint {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 1.25rem);
+  bottom: calc(var(--safe-bottom) + 1.75rem);
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* Chapter divider */
+.chapter-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: calc(2.25rem * var(--verse-scale));
+}
+
+.chapter-heading + .chapter-heading { margin-top: 0.4rem; font-size: calc(0.95rem * var(--verse-scale)); }
+
+.chapter-heading {
+  margin: 1rem 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: calc(1.1rem * var(--verse-scale));
+  color: var(--muted);
+}
+
+/* Verse card */
+.verse-header {
+  position: absolute;
+  top: calc(var(--safe-top) + 1.25rem);
   left: 0;
   right: 0;
-  text-align: center;
-  font: 500 0.85rem/1 system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ref {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--muted);
 }
 
+.progress {
+  width: 4.5rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--faint);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--muted);
+  transform-origin: left;
+}
+
+.verse-body { max-width: 34rem; }
+
+.section-heading {
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  opacity: 0.85;
+}
+
 .verse {
-  font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif;
-  font-size: 1.75rem;
-  line-height: 1.5;
-  text-align: center;
   margin: 0;
+  font-family: var(--serif);
+  line-height: 1.5;
+  white-space: pre-line; /* poetry lines */
+  text-wrap: pretty;
+}
+.verse.size-xl { font-size: calc(1.75rem * var(--verse-scale)); }
+.verse.size-l  { font-size: calc(1.5rem * var(--verse-scale)); }
+.verse.size-m  { font-size: calc(1.3rem * var(--verse-scale)); }
+.verse.size-s  { font-size: calc(1.15rem * var(--verse-scale)); line-height: 1.45; }
+.verse.size-xs { font-size: calc(1rem * var(--verse-scale)); line-height: 1.45; }
+
+.note-badge {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 1.5rem);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---- Intro panel ---------------------------------------------------------- */
+
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  animation: panel-in 260ms cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+
+@keyframes panel-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + 0.75rem) 0.75rem 0.5rem 1.5rem;
+  border-bottom: 1px solid var(--faint);
+}
+.panel-header h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.4rem;
+}
+
+.icon-button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.5rem calc(var(--safe-bottom) + 2rem);
+}
+
+.muted { color: var(--muted); }
+
+.intro-summary {
+  margin: 0.5rem 0 2rem;
+  padding: 0.25rem 1.25rem 0.5rem;
+  border-radius: 14px;
+  background: var(--bg-raised);
+  font-size: 0.95em;
+}
+.intro-summary-title {
+  margin: 1rem 0 0 !important;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.intro-summary h3 { margin-top: 1.1em; }
+.intro-summary p { margin-bottom: 0.4em; }
+
+.credit {
+  margin-top: 2.5rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* ---- Study note HTML (shared with the notes sheet in milestone 4) -------- */
+
+.note-html {
+  font-family: var(--serif);
+  font-size: calc(1.05rem * var(--verse-scale));
+  line-height: 1.6;
+}
+.note-html p { margin: 0 0 1em; }
+.note-html h3 {
+  margin: 1.75em 0 0.5em;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.note-html h4 { margin: 1.5em 0 0.5em; font-family: var(--sans); font-size: 0.9rem; }
+.note-html .sc { font-variant: small-caps; }
+.note-html .list { padding-left: 1.25em; }
+.note-html .indent { padding-left: 1.5em; font-style: italic; }
+.note-html .refs { font-size: 0.9em; color: var(--muted); }
+.note-html a[data-ref], .note-html a[data-item] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
 }

@@ -70,6 +70,13 @@ for (const ref of omitted) {
 }
 if (slots !== STANDARD_VERSE_COUNT) errors.push(`${slots} verse slots, expected ${STANDARD_VERSE_COUNT}`)
 
+const counts = await readJson<Record<string, number[]>>('bsb/counts.json')
+for (const [id, book] of bsb) {
+  if (JSON.stringify(counts[id]) !== JSON.stringify(book.chapters.map((c) => c.length))) {
+    errors.push(`bsb/counts.json does not match bsb/${id}.json`)
+  }
+}
+
 const lastVerse = (id: string, c: number) => bsb.get(id)?.chapters[c - 1]?.length ?? 0
 const exists = (id: string, c: number, v: number) => v >= 1 && v <= lastVerse(id, c)
 const parseCv = (s: string) => s.split(':').map(Number) as [number, number]
@@ -137,6 +144,14 @@ for (const meta of BOOKS) {
 const items = await readJson<Record<string, { book: string; id: string }>>('notes/items.json')
 for (const [link, target] of Object.entries(items)) {
   if (!itemIds.has(target.id)) errors.push(`items.json: "${link}" points to missing item "${target.id}"`)
+}
+
+for (const file of ['bsb/LICENSE-BSB', 'notes/LICENSE-NOTES']) {
+  try {
+    await readFile(path.join(DATA, file))
+  } catch {
+    errors.push(`${file} is missing`)
+  }
 }
 
 // --- Report ------------------------------------------------------------------
