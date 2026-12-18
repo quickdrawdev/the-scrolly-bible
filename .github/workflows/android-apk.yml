@@ -9,9 +9,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -22,18 +22,20 @@ jobs:
       - name: Build web app and sync into Android project
         run: npm run sync
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
-
+      # GitHub's Ubuntu runners ship with the Android SDK at $ANDROID_HOME.
+      # Only the platform matching compileSdk may be missing.
       - name: Install Android platform matching compileSdk
         run: |
           SDK=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle)
-          sdkmanager "platforms;android-$SDK"
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-$SDK"
 
       - name: Assemble debug APK
         working-directory: android
