@@ -2,18 +2,23 @@ import { useMemo } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useBsb, useNotes } from '../lib/data'
 import type { FeedItem } from '../lib/feed'
+import { useBookmarks } from '../lib/bookmarks'
 import { formatVerse } from '../lib/refs'
+import { useLongPress } from '../lib/useLongPress'
+import { BookmarkIcon, NotesIcon } from './icons'
 
 type Props = {
   item: FeedItem
   onReadIntro: (book: string) => void
   onOpenNotes: (book: string, c: number, v: number) => void
+  /** Press and hold on a verse: bookmark, copy, share. */
+  onVerseActions: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro, onOpenNotes }: Props) {
+export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
-  return <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} />
+  return <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} />
 }
 
 // ---------------------------------------------------------------------------
@@ -68,9 +73,15 @@ function ChapterCard({ book, c }: { book: string; c: number }) {
 
 // ---------------------------------------------------------------------------
 
-type VerseCardProps = { book: string; c: number; v: number; onOpenNotes: Props['onOpenNotes'] }
+type VerseCardProps = {
+  book: string
+  c: number
+  v: number
+  onOpenNotes: Props['onOpenNotes']
+  onVerseActions: Props['onVerseActions']
+}
 
-function VerseCard({ book, c, v, onOpenNotes }: VerseCardProps) {
+function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -81,12 +92,23 @@ function VerseCard({ book, c, v, onOpenNotes }: VerseCardProps) {
   const headings = showHeadings ? (bsb?.headings.filter(([hc, hv]) => hc === c && hv === v).map((h) => h[2]) ?? []) : []
   const noteCount = notes?.noteCounts[c - 1]?.[v - 1] ?? 0
   const reference = formatVerse(book, c, v)
-  const openNotes = () => onOpenNotes(book, c, v)
+  const marked = useBookmarks().isBookmarked(`${book}.${c}.${v}`)
+  const longPress = useLongPress(() => onVerseActions(book, c, v))
+  const openNotes = () => {
+    if (!longPress.consumeClick()) onOpenNotes(book, c, v)
+  }
 
   return (
     <section className="card verse-card" aria-label={reference}>
       <header className="verse-header">
-        <p className="ref">{reference}</p>
+        <p className="ref">
+          {reference}
+          {marked && (
+            <span className="ref-bookmark" role="img" aria-label="Bookmarked">
+              <BookmarkIcon filled size={12} />
+            </span>
+          )}
+        </p>
         <div
           className="progress"
           role="progressbar"
@@ -104,7 +126,9 @@ function VerseCard({ book, c, v, onOpenNotes }: VerseCardProps) {
         type="button"
         className="verse-body"
         onClick={openNotes}
+        {...longPress.handlers}
         aria-label={`${reference}. ${noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}. ` : ''}Open study notes`}
+        aria-description="Press and hold for bookmark, copy and share"
       >
         {headings.map((h) => (
           <span className="section-heading" key={h}>
@@ -116,7 +140,7 @@ function VerseCard({ book, c, v, onOpenNotes }: VerseCardProps) {
 
       {noteCount > 0 && (
         <button type="button" className="note-badge" onClick={openNotes} tabIndex={-1} aria-hidden="true">
-          <NotesIcon />
+          <NotesIcon size={16} />
           {noteCount}
         </button>
       )}
@@ -134,16 +158,3 @@ function sizeClass(text: string): string {
   return 'size-xs'
 }
 
-function NotesIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path
-        d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}

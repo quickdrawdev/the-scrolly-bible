@@ -4,7 +4,7 @@ A personal Android Bible reader. One verse per screen, swiped vertically like Sh
 
 Personal, non-commercial use. No accounts, no backend, no analytics.
 
-> Status: milestone 4 (study notes). Tap a verse for its Tyndale study notes, translation footnotes, and related themes and people. Navigation, bookmarks and settings come in milestone 5.
+> Status: milestone 5 (navigation and settings). Book and chapter picker, press-and-hold to bookmark, copy or share a verse, a bookmarks list, and settings for theme, text size and haptics. "Explain this" (AI) comes in milestone 6.
 
 ## Stack
 

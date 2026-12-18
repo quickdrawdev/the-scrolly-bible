@@ -1,101 +1,152 @@
 import { App as NativeApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AboutPanel } from './components/AboutPanel'
 import type { BottomSheetHandle } from './components/BottomSheet'
+import { BookmarksPanel } from './components/BookmarksPanel'
+import { BookPicker } from './components/BookPicker'
 import { FeedCard } from './components/FeedCard'
+import { BackIcon, CloseIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
 import { NotesSheet, type SheetView } from './components/NotesSheet'
+import { SettingsPanel } from './components/SettingsPanel'
 import { SnapPager } from './components/SnapPager'
-import { BSB_OMITTED_VERSES } from './lib/books'
-import { loadCounts, loadItems } from './lib/data'
-import { buildFeed, findIndex, itemKey, type Feed } from './lib/feed'
+import { TopBar } from './components/TopBar'
+import { VerseActions, type VerseRef } from './components/VerseActions'
+import { loadBsb, loadItems } from './lib/data'
+import { findIndex, itemKey, type Feed } from './lib/feed'
+import { tick } from './lib/haptics'
 import { formatVerse } from './lib/refs'
-import { getPosition, setPosition } from './lib/storage'
+import { useSettings } from './lib/settings'
+import { copyText, shareText, verseWithReference } from './lib/share'
+import { setPosition } from './lib/storage'
+
+/** Full-screen panels. About opens on top of Settings. */
+type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
 
 /** Where to go back to after following a reference out of the notes. */
 type ReturnTo = { key: string; label: string }
 
-export default function App() {
-  const [feed, setFeed] = useState<Feed | null>(null)
-  const [index, setIndex] = useState(0)
+type Props = { feed: Feed; initialIndex: number }
+
+export default function App({ feed, initialIndex }: Props) {
+  const { settings } = useSettings()
+  const [index, setIndex] = useState(initialIndex)
+  const [panels, setPanels] = useState<PanelName[]>([])
   const [introBook, setIntroBook] = useState<string | null>(null)
   const [sheetViews, setSheetViews] = useState<SheetView[] | null>(null)
+  const [actionsFor, setActionsFor] = useState<VerseRef | null>(null)
   const [returnTo, setReturnTo] = useState<ReturnTo | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
   const sheetRef = useRef<BottomSheetHandle>(null)
 
-  // Lay out the feed and reopen at the saved position.
-  useEffect(() => {
-    Promise.all([loadCounts(), getPosition()]).then(
-      ([counts, saved]) => {
-        const f = buildFeed(counts, BSB_OMITTED_VERSES)
-        setIndex(findIndex(f, saved))
-        setFeed(f)
-      },
-      (err) => setError(String(err)),
-    )
-  }, [])
+  const panel = panels[panels.length - 1] ?? null
+  const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null
+  const here = feed.items[index]
 
   const closeSheet = useCallback(() => sheetRef.current?.close(), [])
+  const openPanel = (name: PanelName) => setPanels((p) => [...p, name])
+  const closePanels = () => setPanels([])
+  const popPanel = () => setPanels((p) => p.slice(0, -1))
 
-  // Android back button: step back through open layers, then leave the app.
+  const showToast = useCallback((message: string) => {
+    setToast(message)
+    window.setTimeout(() => setToast((t) => (t === message ? null : t)), 1800)
+  }, [])
+
+  // Android back button: close the top-most layer, then leave the app.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const listener = NativeApp.addListener('backButton', () => {
-      if (sheetViews && sheetViews.length > 1) setSheetViews(sheetViews.slice(0, -1))
+      if (actionsFor) setActionsFor(null)
+      else if (sheetViews && sheetViews.length > 1) setSheetViews(sheetViews.slice(0, -1))
       else if (sheetViews) closeSheet()
       else if (introBook) setIntroBook(null)
+      else if (panels.length) setPanels(panels.slice(0, -1))
       else void NativeApp.exitApp()
     })
     return () => void listener.then((l) => l.remove())
-  }, [sheetViews, introBook, closeSheet])
+  }, [actionsFor, sheetViews, introBook, panels, closeSheet])
 
   const onSettle = useCallback(
     (i: number) => {
-      if (feed) void setPosition(itemKey(feed.items[i]))
+      void setPosition(itemKey(feed.items[i]))
+      if (settings.haptics) void tick(settings.hapticStrength)
     },
-    [feed],
+    [feed, settings.haptics, settings.hapticStrength],
   )
 
-  /** Jump the feed to a "JHN.3.16" key, remembering where we came from. */
-  const jumpTo = useCallback(
-    (key: string) => {
-      if (!feed) return
-      const here = feed.items[index]
-      if (here.kind === 'verse') setReturnTo({ key: itemKey(here), label: formatVerse(here.book, here.c, here.v) })
+  /** Jump the feed to a "JHN.3.16" key and close whatever is open. */
+  const goTo = useCallback(
+    (key: string, { remember = false } = {}) => {
+      if (remember && here.kind === 'verse') {
+        setReturnTo({ key: itemKey(here), label: formatVerse(here.book, here.c, here.v) })
+      }
       closeSheet()
       setIntroBook(null)
+      setPanels([])
       setIndex(findIndex(feed, key))
     },
-    [feed, index, closeSheet],
+    [feed, here, closeSheet],
   )
 
-  const goBack = useCallback(() => {
-    if (!feed || !returnTo) return
+  /** Following a reference out of the notes keeps a way back. */
+  const followReference = useCallback((key: string) => goTo(key, { remember: true }), [goTo])
+
+  const goBack = () => {
+    if (!returnTo) return
     setIndex(findIndex(feed, returnTo.key))
     setReturnTo(null)
-  }, [feed, returnTo])
+  }
 
   /** A link to another note, article or book intro (data-item in note HTML). */
-  const openItem = useCallback(async (linkId: string) => {
-    const target = (await loadItems())[linkId]
-    if (!target) return
-    if (target.id.startsWith('intro:')) {
-      closeSheet()
-      setIntroBook(target.book)
-      return
-    }
-    setIntroBook(null)
-    setSheetViews((views) => [...(views ?? []), { kind: 'item', book: target.book, id: target.id }])
-  }, [closeSheet])
+  const openItem = useCallback(
+    async (linkId: string) => {
+      const target = (await loadItems())[linkId]
+      if (!target) return
+      if (target.id.startsWith('intro:')) {
+        closeSheet()
+        setIntroBook(target.book)
+        return
+      }
+      setIntroBook(null)
+      setSheetViews((views) => [...(views ?? []), { kind: 'item', book: target.book, id: target.id }])
+    },
+    [closeSheet],
+  )
 
   const openNotes = useCallback((book: string, c: number, v: number) => {
     setSheetViews([{ kind: 'verse', book, c, v }])
     void loadItems() // warm up for links inside the notes
   }, [])
 
-  if (error) return <p className="app-message">Could not load the Bible text. {error}</p>
-  if (!feed) return <div className="app-message" aria-busy="true" />
+  const openVerseActions = useCallback(
+    (book: string, c: number, v: number) => {
+      if (settings.haptics) void tick('medium')
+      setActionsFor({ book, c, v })
+    },
+    [settings.haptics],
+  )
+
+  const verseText = async ({ book, c, v }: VerseRef) => {
+    const text = (await loadBsb(book)).chapters[c - 1]?.[v - 1] ?? ''
+    return verseWithReference(text, formatVerse(book, c, v))
+  }
+
+  const copyVerse = async (verse: VerseRef) => {
+    showToast((await copyText(await verseText(verse))) ? 'Copied' : 'Could not copy')
+  }
+
+  const shareVerse = async (verse: VerseRef) => {
+    const text = await verseText(verse)
+    if (!(await shareText(text, formatVerse(verse.book, verse.c, verse.v)))) {
+      // No share sheet (e.g. a desktop browser): copy instead.
+      showToast((await copyText(text)) ? 'Sharing isn’t available here, so it was copied' : 'Could not share')
+    }
+  }
+
+  const currentBook = here.book
+  const currentChapter = here.kind === 'book' ? 1 : here.c
 
   return (
     <>
@@ -104,28 +155,55 @@ export default function App() {
         index={index}
         onIndexChange={setIndex}
         onSettle={onSettle}
-        disabled={introBook !== null || sheetViews !== null}
-        renderPage={(i) => <FeedCard item={feed.items[i]} onReadIntro={setIntroBook} onOpenNotes={openNotes} />}
+        disabled={overlayOpen}
+        renderPage={(i) => (
+          <FeedCard
+            item={feed.items[i]}
+            onReadIntro={setIntroBook}
+            onOpenNotes={openNotes}
+            onVerseActions={openVerseActions}
+          />
+        )}
       />
 
-      {returnTo && !sheetViews && !introBook && (
+      {!overlayOpen && (
+        <TopBar
+          onBooks={() => openPanel('picker')}
+          onBookmarks={() => openPanel('bookmarks')}
+          onSettings={() => openPanel('settings')}
+        />
+      )}
+
+      {returnTo && !overlayOpen && (
         <div className="back-chip">
           <button type="button" className="back-chip-main" onClick={goBack}>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <BackIcon size={16} />
             Back to {returnTo.label}
           </button>
           <button type="button" className="back-chip-close" onClick={() => setReturnTo(null)} aria-label="Dismiss">
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <CloseIcon />
           </button>
         </div>
       )}
 
+      {panel === 'picker' && (
+        <BookPicker
+          currentBook={currentBook}
+          currentChapter={currentChapter}
+          onClose={closePanels}
+          onChoose={(book, c) => goTo(`${book}.${c}.1`)}
+          onReadIntro={(book) => {
+            closePanels()
+            setIntroBook(book)
+          }}
+        />
+      )}
+      {panel === 'bookmarks' && <BookmarksPanel onClose={closePanels} onJump={(key) => goTo(key)} />}
+      {panel === 'settings' && <SettingsPanel onClose={closePanels} onAbout={() => openPanel('about')} />}
+      {panel === 'about' && <AboutPanel onClose={closePanels} onBack={popPanel} />}
+
       {introBook && (
-        <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={jumpTo} onItem={openItem} />
+        <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={followReference} onItem={openItem} />
       )}
 
       {sheetViews && (
@@ -135,10 +213,25 @@ export default function App() {
           onBack={() => setSheetViews(sheetViews.slice(0, -1))}
           onClose={closeSheet}
           onClosed={() => setSheetViews(null)}
-          onJump={jumpTo}
+          onJump={followReference}
           onItem={openItem}
         />
       )}
+
+      {actionsFor && (
+        <VerseActions
+          verse={actionsFor}
+          onClose={() => setActionsFor(null)}
+          onCopy={() => void copyVerse(actionsFor)}
+          onShare={() => void shareVerse(actionsFor)}
+          onNotes={() => openNotes(actionsFor.book, actionsFor.c, actionsFor.v)}
+        />
+      )}
+
+      {/* Always in the page so screen readers announce new messages. */}
+      <div className="toast" role="status" aria-live="polite">
+        {toast}
+      </div>
     </>
   )
 }

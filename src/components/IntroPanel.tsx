@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useNotes } from '../lib/data'
 import { dataRefStart } from '../lib/refs'
 import { sanitizeNoteHtml } from '../lib/sanitize'
+import { Panel } from './Panel'
 
 type Props = {
   book: string
@@ -17,17 +18,9 @@ type Props = {
 export function IntroPanel({ book, onClose, onJump, onItem }: Props) {
   const meta = BOOK_BY_ID.get(book)!
   const notes = useNotes(book)
-  const closeRef = useRef<HTMLButtonElement>(null)
 
   const summary = useMemo(() => (notes ? sanitizeNoteHtml(notes.introSummary) : ''), [notes])
   const intro = useMemo(() => (notes ? sanitizeNoteHtml(notes.intro) : ''), [notes])
-
-  useEffect(() => {
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const onClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement
@@ -43,16 +36,8 @@ export function IntroPanel({ book, onClose, onJump, onItem }: Props) {
   }
 
   return (
-    <div className="panel" role="dialog" aria-modal="true" aria-label={`Introduction to ${meta.name}`}>
-      <header className="panel-header">
-        <h2>{meta.name}</h2>
-        <button ref={closeRef} type="button" className="icon-button" onClick={onClose} aria-label="Close introduction">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </button>
-      </header>
-      <div className="panel-body note-html" onClick={onClick}>
+    <Panel title={meta.name} label={`Introduction to ${meta.name}`} onClose={onClose}>
+      <div className="note-html" onClick={onClick}>
         {notes ? (
           <>
             <section className="intro-summary" aria-label="At a glance">
@@ -64,10 +49,8 @@ export function IntroPanel({ book, onClose, onJump, onItem }: Props) {
         ) : (
           <p className="muted">Loading…</p>
         )}
-        <p className="credit">
-          From the Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0.
-        </p>
+        <p className="credit">From the Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0.</p>
       </div>
-    </div>
+    </Panel>
   )
 }
