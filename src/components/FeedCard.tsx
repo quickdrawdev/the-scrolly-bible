@@ -2,16 +2,18 @@ import { useMemo } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useBsb, useNotes } from '../lib/data'
 import type { FeedItem } from '../lib/feed'
+import { formatVerse } from '../lib/refs'
 
 type Props = {
   item: FeedItem
   onReadIntro: (book: string) => void
+  onOpenNotes: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro }: Props) {
+export function FeedCard({ item, onReadIntro, onOpenNotes }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
-  return <VerseCard book={item.book} c={item.c} v={item.v} />
+  return <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} />
 }
 
 // ---------------------------------------------------------------------------
@@ -66,8 +68,9 @@ function ChapterCard({ book, c }: { book: string; c: number }) {
 
 // ---------------------------------------------------------------------------
 
-function VerseCard({ book, c, v }: { book: string; c: number; v: number }) {
-  const meta = BOOK_BY_ID.get(book)!
+type VerseCardProps = { book: string; c: number; v: number; onOpenNotes: Props['onOpenNotes'] }
+
+function VerseCard({ book, c, v, onOpenNotes }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -77,7 +80,8 @@ function VerseCard({ book, c, v }: { book: string; c: number; v: number }) {
   const showHeadings = v > 1 || c === 1
   const headings = showHeadings ? (bsb?.headings.filter(([hc, hv]) => hc === c && hv === v).map((h) => h[2]) ?? []) : []
   const noteCount = notes?.noteCounts[c - 1]?.[v - 1] ?? 0
-  const reference = `${refName(meta.name)} ${c}:${v}`
+  const reference = formatVerse(book, c, v)
+  const openNotes = () => onOpenNotes(book, c, v)
 
   return (
     <section className="card verse-card" aria-label={reference}>
@@ -95,27 +99,30 @@ function VerseCard({ book, c, v }: { book: string; c: number; v: number }) {
         </div>
       </header>
 
-      <div className="verse-body">
+      {/* The whole verse is a button that opens the study notes. */}
+      <button
+        type="button"
+        className="verse-body"
+        onClick={openNotes}
+        aria-label={`${reference}. ${noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}. ` : ''}Open study notes`}
+      >
         {headings.map((h) => (
-          <p className="section-heading" key={h}>
+          <span className="section-heading" key={h}>
             {h}
-          </p>
+          </span>
         ))}
-        {text !== undefined && <p className={`verse ${sizeClass(text ?? '')}`}>{text}</p>}
-      </div>
+        {text !== undefined && <span className={`verse ${sizeClass(text ?? '')}`}>{text}</span>}
+      </button>
 
       {noteCount > 0 && (
-        <p className="note-badge" aria-label={`${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}`}>
+        <button type="button" className="note-badge" onClick={openNotes} tabIndex={-1} aria-hidden="true">
           <NotesIcon />
           {noteCount}
-        </p>
+        </button>
       )}
     </section>
   )
 }
-
-/** "Psalms 23:1" reads as "Psalm 23:1". */
-const refName = (name: string) => (name === 'Psalms' ? 'Psalm' : name)
 
 /** Long verses get a smaller size so they fit one screen without scrolling. */
 function sizeClass(text: string): string {

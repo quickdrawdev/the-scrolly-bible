@@ -94,6 +94,12 @@ type HelloaoComplete = {
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /**
+ * Footnotes quoting a verse the BSB leaves out glue its number to the text:
+ * "TR includes 34Silas, however..." -> "TR includes verse 34: Silas, however..."
+ */
+const footnoteText = (s: string) => tidy(s).replace(/(\s)(\d{1,3})(?=[A-Z“‘])/g, '$1verse $2: ')
+
+/**
  * Verse text arrives in pieces (split around footnote markers and red-letter
  * spans) that we join with spaces. Undo the spaces that joining adds before
  * closing punctuation, after opening brackets and quotes, and around em
@@ -164,7 +170,7 @@ function convertBsb(raw: HelloaoComplete): Map<string, BsbBookOut> {
       }
       book.chapters[c - 1] = verses
       for (const f of chapter.footnotes) {
-        if (f.reference) book.footnotes.push([f.reference.chapter, f.reference.verse, tidy(f.text)])
+        if (f.reference) book.footnotes.push([f.reference.chapter, f.reference.verse, footnoteText(f.text)])
       }
     }
     out.set(b.id, book)
@@ -350,7 +356,12 @@ function convertHtml(body: string, lastVerse: VerseCounter, stats: ConvertStats,
   while ((m = TOKEN.exec(body))) {
     const [, slash, tagRaw, attrs, text] = m
     if (text !== undefined) {
-      if (!skipDepth) out.push(escapeText(decode(text)))
+      if (skipDepth) continue
+      // Tyndale runs several short notes together in one paragraph, separated
+      // by " • ". At the top level of a plain paragraph, start a new
+      // paragraph at each bullet instead, which is much easier to read.
+      const parts = closers.length === 1 && closers[0] === '</p>' ? decode(text).split(/\s*•\s*/) : [decode(text)]
+      out.push(parts.map(escapeText).join('</p><p>'))
       continue
     }
     const tag = tagRaw.toLowerCase()
@@ -564,6 +575,8 @@ Changes made in this conversion (see scripts/build-data.ts):
 - Converted Bible reference links into data-ref attributes using USFM book
   codes, and repaired a small number of truncated references using the
   link's own text.
+- Runs of short notes separated by bullets (•) are split into separate
+  paragraphs.
 - Theme articles and profiles are attached to each book their passage
   covers.
 - Notes and links for Revelation 12:18 and 3 John 1:15 point to Revelation

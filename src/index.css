@@ -169,7 +169,17 @@ button { font: inherit; color: inherit; }
   transform-origin: left;
 }
 
-.verse-body { max-width: 34rem; }
+.verse-body {
+  display: block;
+  max-width: 34rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  cursor: pointer;
+}
+.verse-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 8px; }
+.verse-body > span { display: block; }
 
 .section-heading {
   margin: 0 0 1.25rem;
@@ -196,8 +206,12 @@ button { font: inherit; color: inherit; }
 
 .note-badge {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 1.5rem);
-  margin: 0;
+  bottom: calc(var(--safe-bottom) + 1rem);
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -308,6 +322,191 @@ button { font: inherit; color: inherit; }
   text-underline-offset: 0.15em;
   cursor: pointer;
 }
+
+/* ---- Bottom sheet ---------------------------------------------------------- */
+
+.sheet-root { position: fixed; inset: 0; z-index: 20; }
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+  opacity: 0;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  border-radius: 18px 18px 0 0;
+  background: var(--bg-raised);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.35);
+  will-change: transform;
+  outline: none;
+}
+
+.sheet-header {
+  flex: none;
+  padding: 0.5rem 0.5rem 0.25rem;
+  touch-action: none; /* the header is the drag handle */
+  cursor: grab;
+  border-bottom: 1px solid var(--faint);
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  margin: 0.25rem auto 0.5rem;
+  border-radius: 2px;
+  background: var(--faint);
+}
+
+.sheet-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.icon-spacer { width: 44px; flex: none; }
+
+.sheet-title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1.5rem;
+}
+
+.sheet-verse {
+  margin: 0 0 1.5rem;
+  padding: 0 0 0 1rem;
+  border-left: 2px solid var(--accent);
+  font-family: var(--serif);
+  font-size: calc(1rem * var(--verse-scale));
+  line-height: 1.55;
+  white-space: pre-line;
+  color: var(--fg);
+}
+
+.note { margin-bottom: 1.75rem; }
+.note .pill { margin-top: 0.5rem; }
+
+/* The note's own lead reference ("3:16-21") is replaced by the range label. */
+.sheet .note-html .lead { display: none; }
+
+.range-label {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.range-label.is-range {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.sheet-section { margin-top: 2rem; }
+.sheet-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.footnote {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-size: calc(0.95rem * var(--verse-scale));
+  color: var(--muted);
+}
+
+.abbreviation {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.abbreviation strong { color: var(--fg); font-weight: 600; }
+
+.article {
+  border-top: 1px solid var(--faint);
+}
+.article:last-child { border-bottom: 1px solid var(--faint); }
+.article summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.85rem 0;
+  font-family: var(--serif);
+  font-size: calc(1.05rem * var(--verse-scale));
+  cursor: pointer;
+  list-style: none;
+}
+.article summary::-webkit-details-marker { display: none; }
+.article summary::after { content: '+'; margin-left: auto; color: var(--muted); }
+.article[open] summary::after { content: '–'; }
+.article .note-html { padding-bottom: 1rem; }
+
+.article-kind {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.note > .article-kind { margin-bottom: 0.4rem; }
+
+/* ---- Back chip (after following a reference) ------------------------------ */
+
+.back-chip {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 4.25rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--faint);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  white-space: nowrap;
+}
+.back-chip button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.back-chip-main { padding: 0 0.5rem 0 0.9rem; }
+.back-chip-close { padding: 0 0.85rem 0 0.4rem; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .panel { animation: none; }

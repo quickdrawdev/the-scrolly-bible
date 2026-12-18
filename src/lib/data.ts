@@ -54,7 +54,11 @@ function load<T>(path: string, transform?: (raw: never) => T): Promise<T> {
   return p
 }
 
+/** Where each note/article that other notes link to lives: link id -> { book, id }. */
+export type ItemIndex = Record<string, { book: string; id: string }>
+
 export const loadCounts = () => load<VerseCounts>('bsb/counts.json')
+export const loadItems = () => load<ItemIndex>('notes/items.json')
 export const loadBsb = (book: string) => load<BsbBook>(`bsb/${book}.json`)
 export const loadNotes = (book: string) =>
   load<NotesBook>(`notes/${book}.json`, (raw: Omit<NotesBook, 'noteCounts'>) => ({

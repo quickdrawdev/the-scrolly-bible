@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useNotes } from '../lib/data'
+import { dataRefStart } from '../lib/refs'
 import { sanitizeNoteHtml } from '../lib/sanitize'
 
 type Props = {
@@ -8,10 +9,12 @@ type Props = {
   onClose: () => void
   /** Called with a "JHN.1.14" key when a Bible reference is tapped. */
   onJump: (key: string) => void
+  /** Called with a data-item id when a link to a note or article is tapped. */
+  onItem: (linkId: string) => void
 }
 
 /** Full-screen, scrollable book introduction from the Tyndale notes. */
-export function IntroPanel({ book, onClose, onJump }: Props) {
+export function IntroPanel({ book, onClose, onJump, onItem }: Props) {
   const meta = BOOK_BY_ID.get(book)!
   const notes = useNotes(book)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -27,11 +30,16 @@ export function IntroPanel({ book, onClose, onJump }: Props) {
   }, [onClose])
 
   const onClick = (e: React.MouseEvent) => {
-    const link = (e.target as HTMLElement).closest('a[data-ref]')
-    if (!link) return
-    e.preventDefault()
-    // "JHN.1.14-JHN.1.18" -> jump to the start of the range
-    onJump(link.getAttribute('data-ref')!.split('-')[0])
+    const target = e.target as HTMLElement
+    const ref = target.closest('a[data-ref]')
+    const linked = target.closest('a[data-item]')
+    if (ref) {
+      e.preventDefault()
+      onJump(dataRefStart(ref.getAttribute('data-ref')!))
+    } else if (linked) {
+      e.preventDefault()
+      onItem(linked.getAttribute('data-item')!)
+    }
   }
 
   return (

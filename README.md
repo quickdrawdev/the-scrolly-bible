@@ -4,7 +4,7 @@ A personal Android Bible reader. One verse per screen, swiped vertically like Sh
 
 Personal, non-commercial use. No accounts, no backend, no analytics.
 
-> Status: milestone 3 (verse feed). The whole Bible as a swipeable feed with book and chapter cards, book introductions and reading-position memory. Study notes sheet comes in milestone 4.
+> Status: milestone 4 (study notes). Tap a verse for its Tyndale study notes, translation footnotes, and related themes and people. Navigation, bookmarks and settings come in milestone 5.
 
 ## Stack
 

@@ -20,6 +20,8 @@ Changes made in this conversion (see scripts/build-data.ts):
 - Converted Bible reference links into data-ref attributes using USFM book
   codes, and repaired a small number of truncated references using the
   link's own text.
+- Runs of short notes separated by bullets (•) are split into separate
+  paragraphs.
 - Theme articles and profiles are attached to each book their passage
   covers.
 - Notes and links for Revelation 12:18 and 3 John 1:15 point to Revelation
