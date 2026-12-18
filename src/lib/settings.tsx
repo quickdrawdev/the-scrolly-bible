@@ -15,6 +15,8 @@ export type Settings = {
   /** Tick on each verse. Off by default. */
   haptics: boolean
   hapticStrength: HapticStrength
+  /** Show the words of Jesus in red. */
+  redLetters: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textScale: 1,
   haptics: false,
   hapticStrength: 'light',
+  redLetters: true,
 }
 
 export const TEXT_SCALE_MIN = 0.8

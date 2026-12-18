@@ -5,6 +5,7 @@ import { AboutPanel } from './components/AboutPanel'
 import type { BottomSheetHandle } from './components/BottomSheet'
 import { BookmarksPanel } from './components/BookmarksPanel'
 import { BookPicker } from './components/BookPicker'
+import { ChapterProgress } from './components/ChapterProgress'
 import { FeedCard } from './components/FeedCard'
 import { BackIcon, CloseIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
@@ -188,6 +189,10 @@ export default function App({ feed, initialIndex }: Props) {
           />
         )}
       />
+
+      {here.kind !== 'book' && !sheetViews && (
+        <ChapterProgress book={here.book} c={here.c} v={here.kind === 'verse' ? here.v : 0} />
+      )}
 
       {!overlayOpen && (
         <TopBar

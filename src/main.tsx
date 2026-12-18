@@ -9,6 +9,7 @@ import { BSB_OMITTED_VERSES } from './lib/books'
 import { loadCounts } from './lib/data'
 import { buildFeed, findIndex } from './lib/feed'
 import { applyTextScale, applyTheme, loadSettings, SettingsProvider } from './lib/settings'
+import { loadMyNotes, MyNotesProvider } from './lib/myNotes'
 import { getPosition } from './lib/storage'
 
 const root = createRoot(document.getElementById('root')!)
@@ -30,8 +31,8 @@ async function followSystemFontSize() {
 
 // Everything the first screen needs is loaded before the first render, so
 // the theme, text size and reading position are right from the start.
-Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), followSystemFontSize()]).then(
-  ([counts, position, settings, bookmarks]) => {
+Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), followSystemFontSize()]).then(
+  ([counts, position, settings, bookmarks, myNotes]) => {
     const feed = buildFeed(counts, BSB_OMITTED_VERSES)
     applyTheme(settings.theme)
     applyTextScale(settings.textScale)
@@ -39,7 +40,9 @@ Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), follo
       <StrictMode>
         <SettingsProvider initial={settings}>
           <BookmarksProvider initial={bookmarks}>
-            <App feed={feed} initialIndex={findIndex(feed, position)} />
+            <MyNotesProvider initial={myNotes}>
+              <App feed={feed} initialIndex={findIndex(feed, position)} />
+            </MyNotesProvider>
           </BookmarksProvider>
         </SettingsProvider>
       </StrictMode>,

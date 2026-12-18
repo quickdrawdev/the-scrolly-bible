@@ -13,6 +13,10 @@ export type BsbBook = {
   headings: [number, number, string][]
   /** [chapter, verse, text] */
   footnotes: [number, number, string][]
+  /** Words of Jesus: [chapter, verse, start, end] character ranges in the verse text. */
+  red: [number, number, number, number][]
+  /** Added on load: the red ranges grouped by "c:v". */
+  redByVerse: Record<string, [number, number][]>
 }
 
 export type Note = { id: string; start: string; end: string; html: string }
@@ -59,7 +63,12 @@ export type ItemIndex = Record<string, { book: string; id: string }>
 
 export const loadCounts = () => load<VerseCounts>('bsb/counts.json')
 export const loadItems = () => load<ItemIndex>('notes/items.json')
-export const loadBsb = (book: string) => load<BsbBook>(`bsb/${book}.json`)
+export const loadBsb = (book: string) =>
+  load<BsbBook>(`bsb/${book}.json`, (raw: Omit<BsbBook, 'redByVerse'>) => {
+    const redByVerse: BsbBook['redByVerse'] = {}
+    for (const [c, v, start, end] of raw.red ?? []) (redByVerse[`${c}:${v}`] ??= []).push([start, end])
+    return { ...raw, redByVerse }
+  })
 export const loadNotes = (book: string) =>
   load<NotesBook>(`notes/${book}.json`, (raw: Omit<NotesBook, 'noteCounts'>) => ({
     ...raw,

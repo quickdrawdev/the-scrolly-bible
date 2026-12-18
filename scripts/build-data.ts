@@ -63,6 +63,8 @@ type BsbBookOut = {
   headings: [number, number, string][]
   /** [chapter, verse, footnote text] */
   footnotes: [number, number, string][]
+  /** Words of Jesus: [chapter, verse, start, end] character ranges in the verse text. */
+  red: [number, number, number, number][]
 }
 
 type HelloaoVerseItem =
@@ -107,9 +109,35 @@ const footnoteText = (s: string) => tidy(s).replace(/(\s)(\d{1,3})(?=[A-Z“‘]
  */
 const tidyVerse = (s: string) =>
   tidy(s)
-    .replace(/\s+([)\],.;:!?’”])/g, '$1')
-    .replace(/([([“‘])\s+/g, '$1')
-    .replace(/\s*—\s*/g, '—')
+    .replace(/\s+([\uE000\uE001]?[)\],.;:!?’”])/g, '$1')
+    .replace(/([([“‘][\uE000\uE001]?)\s+/g, '$1')
+    .replace(/\s*([\uE000\uE001]?)\s*—\s*([\uE000\uE001]?)\s*/g, '$1—$2')
+
+/** Marks the words of Jesus while a verse is assembled, removed by splitRed. */
+const RED_START = '\uE000'
+const RED_END = '\uE001'
+
+/** Removes the red-letter marks, returning the plain text and merged ranges. */
+function splitRed(marked: string): { text: string; ranges: [number, number][] } {
+  let text = ''
+  const ranges: [number, number][] = []
+  let start = -1
+  for (const ch of marked) {
+    if (ch === RED_START) start = text.length
+    else if (ch === RED_END) {
+      const last = ranges[ranges.length - 1]
+      // Join spans separated only by spaces or line breaks.
+      if (last && text.slice(last[1], start).trim() === '') last[1] = text.length
+      else if (text.length > start) ranges.push([start, text.length])
+    } else text += ch
+  }
+  // Leave spaces at either end of a range uncolored.
+  for (const r of ranges) {
+    while (r[0] < r[1] && /\s/.test(text[r[0]])) r[0]++
+    while (r[1] > r[0] && /\s/.test(text[r[1] - 1])) r[1]--
+  }
+  return { text, ranges: ranges.filter(([start, end]) => end > start) }
+}
 
 /**
  * Flattens one verse to plain text. Poetry lines and explicit line breaks
@@ -134,22 +162,85 @@ function verseText(items: HelloaoVerseItem[], onHeading: (text: string, kind: 't
       onHeading(item.text, 'title')
     } else {
       if (item.poem) newLine()
-      lines[lines.length - 1] += ' ' + item.text
+      lines[lines.length - 1] += ' ' + (item.wordsOfJesus ? RED_START + item.text + RED_END : item.text)
     }
   }
-  return lines.map(tidyVerse).filter(Boolean).join('\n')
+  return (
+    lines
+      .map(tidyVerse)
+      .filter(Boolean)
+      .join('\n')
+      // A closing quote mark alone on the last line belongs to the line before.
+      .replace(/\n([\uE000\uE001]*[”’]+[\uE000\uE001]*)$/, '$1')
+  )
 }
+
+/**
+ * The source drops the words-of-Jesus flag on text split off by a footnote
+ * marker or a poetry line, e.g. John 3:16 "His one and only Son, that...".
+ * Flag unmarked text that sits between two flagged pieces of the same
+ * quotation: the piece before has not closed its quote, and the gap holds no
+ * quote marks of its own (narration such as "said Jesus," always does).
+ * Returns how many pieces were filled in.
+ */
+function fillRedLetterGaps(content: HelloaoChapterItem[]): number {
+  type Piece = { verse: HelloaoVerseItem[]; i: number; text: string; red: boolean }
+  const pieces: Piece[] = []
+  for (const item of content) {
+    if (item.type !== 'verse') continue
+    item.content.forEach((x, i) => {
+      if (typeof x === 'string') pieces.push({ verse: item.content, i, text: x, red: false })
+      else if ('text' in x && !x.descriptive) pieces.push({ verse: item.content, i, text: x.text, red: !!x.wordsOfJesus })
+    })
+  }
+  let filled = 0
+  const fill = (k: number, upTo?: number) => {
+    const { verse, i, text } = pieces[k]
+    if (upTo === undefined) {
+      const x = verse[i]
+      verse[i] = typeof x === 'string' ? { text: x, wordsOfJesus: true } : { ...(x as object), wordsOfJesus: true } as HelloaoVerseItem
+    } else {
+      // Color the start of the piece, up to its closing quote mark.
+      const marked = RED_START + text.slice(0, upTo) + RED_END + text.slice(upTo)
+      const x = verse[i]
+      verse[i] = typeof x === 'string' ? marked : { ...(x as object), text: marked } as HelloaoVerseItem
+    }
+    filled++
+  }
+  for (let a = 0; a < pieces.length; a++) {
+    if (!pieces[a].red || /(”|’’)$/.test(pieces[a].text.trim())) continue
+    let b = a + 1
+    while (b < pieces.length && !pieces[b].red && !/[“”]|’’/.test(pieces[b].text)) b++
+    if (b >= pieces.length) continue
+    if (pieces[b].red) {
+      for (let k = a + 1; k < b; k++) fill(k)
+      a = b - 1 // b may start the next gap
+      continue
+    } else {
+      // The quotation closes inside this piece (and no new one opens first).
+      const close = /”|’’/.exec(pieces[b].text)
+      if (!close || pieces[b].text.slice(0, close.index).includes('“')) continue
+      for (let k = a + 1; k < b; k++) fill(k)
+      fill(b, close.index + close[0].length)
+    }
+    a = b
+  }
+  return filled
+}
+
+let redGapsFilled = 0
 
 function convertBsb(raw: HelloaoComplete): Map<string, BsbBookOut> {
   const out = new Map<string, BsbBookOut>()
   for (const b of raw.books) {
     const meta = BOOK_BY_ID.get(b.id)
     if (!meta) throw new Error(`Unknown BSB book id ${b.id}`)
-    const book: BsbBookOut = { book: b.id, name: meta.name, chapters: [], headings: [], footnotes: [] }
+    const book: BsbBookOut = { book: b.id, name: meta.name, chapters: [], headings: [], footnotes: [], red: [] }
     for (const { chapter } of b.chapters) {
       const c = chapter.number
       const verses: (string | null)[] = []
       let pendingHeadings: string[] = []
+      redGapsFilled += fillRedLetterGaps(chapter.content)
       for (const item of chapter.content) {
         if (item.type === 'heading') {
           pendingHeadings.push(tidy(item.content.join(' ')))
@@ -161,9 +252,12 @@ function convertBsb(raw: HelloaoComplete): Map<string, BsbBookOut> {
           pendingHeadings = []
           // A Psalm title belongs before its verse; a heading found inside a
           // verse belongs before the next one.
-          const text = verseText(item.content, (h, kind) =>
-            book.headings.push([c, kind === 'title' ? item.number : item.number + 1, tidy(h)]),
+          const { text, ranges } = splitRed(
+            verseText(item.content, (h, kind) =>
+              book.headings.push([c, kind === 'title' ? item.number : item.number + 1, tidy(h)]),
+            ),
           )
+          for (const [start, end] of ranges) book.red.push([c, item.number, start, end])
           while (verses.length < item.number - 1) verses.push(null) // omitted verse(s)
           verses[item.number - 1] = text
         }
@@ -621,6 +715,7 @@ async function main() {
 
   console.log('Converting BSB')
   const bsb = convertBsb(bsbRaw)
+  console.log(`Red letters: filled ${redGapsFilled} unflagged pieces inside quotations of Jesus`)
   const lastVerse: VerseCounter = (bookId, c) => bsb.get(bookId)?.chapters[c - 1]?.length ?? 0
 
   console.log('Converting Tyndale Open Study Notes')

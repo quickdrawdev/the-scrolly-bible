@@ -19,7 +19,12 @@ import { BOOKS, BSB_OMITTED_VERSES, STANDARD_VERSE_COUNT } from '../src/lib/book
 
 const DATA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/data')
 
-type BsbBook = { book: string; chapters: (string | null)[][]; headings: [number, number, string][] }
+type BsbBook = {
+  book: string
+  chapters: (string | null)[][]
+  headings: [number, number, string][]
+  red: [number, number, number, number][]
+}
 type Entry = { id: string; start: string; end: string; html: string }
 type NotesBook = { book: string; intro: string; introSummary: string; notes: Entry[]; articles: (Entry & { kind: string; title: string })[] }
 
@@ -32,6 +37,7 @@ const readJson = async <T>(file: string): Promise<T> => JSON.parse(await readFil
 const bsb = new Map<string, BsbBook>()
 const omitted = new Set(BSB_OMITTED_VERSES)
 let slots = 0
+let redRanges = 0
 let verses = 0
 
 for (const meta of BOOKS) {
@@ -56,12 +62,21 @@ for (const meta of BOOKS) {
         if (!omitted.has(ref)) errors.push(`${ref}: missing verse (not a known BSB omission)`)
       } else if (!text.trim()) {
         errors.push(`${ref}: empty text`)
+      } else if (/[\uE000\uE001]/.test(text)) {
+        errors.push(`${ref}: red-letter marker left in the text`)
       } else {
         verses++
       }
     })
   })
+  if (!Array.isArray(book.red)) errors.push(`${meta.id}: red-letter ranges missing`)
+  for (const [c, v, start, end] of book.red ?? []) {
+    const text = book.chapters[c - 1]?.[v - 1]
+    if (!text || start < 0 || end > text.length || start >= end) errors.push(`${meta.id} ${c}:${v}: bad red-letter range ${start}-${end}`)
+  }
+  redRanges += book.red?.length ?? 0
 }
+if (redRanges < 1000) errors.push(`only ${redRanges} red-letter ranges, expected the words of Jesus to be marked`)
 
 for (const ref of omitted) {
   const [id, cv] = ref.split(' ')
@@ -157,6 +172,7 @@ for (const file of ['bsb/LICENSE-BSB', 'notes/LICENSE-NOTES']) {
 // --- Report ------------------------------------------------------------------
 
 console.log(`BSB: ${bsb.size} books, ${verses} verses, ${slots} verse slots (${omitted.size} known omissions)`)
+console.log(`Red letters: ${redRanges} ranges of the words of Jesus`)
 console.log(`Notes: ${noteCount} study notes, ${articleCount} theme/profile placements, ${refLinks} reference links`)
 
 if (warnings.length) {

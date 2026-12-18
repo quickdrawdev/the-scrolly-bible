@@ -1,15 +1,19 @@
-import { useMemo, type Ref } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { abbreviationsIn } from '../lib/abbreviations'
 import { useBsb, useNotes, type Article, type Note } from '../lib/data'
+import { useMyNotes } from '../lib/myNotes'
+import { useSettings } from '../lib/settings'
+import { useFit } from '../lib/useFit'
 import { dataRefStart, formatCvRange, formatVerse, isRange, refName } from '../lib/refs'
 import { sanitizeNoteHtml } from '../lib/sanitize'
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet'
+import { VerseText } from './VerseText'
 
 /** What the sheet shows: a verse's notes, or one linked note/article. */
 export type SheetView = { kind: 'verse'; book: string; c: number; v: number } | { kind: 'item'; book: string; id: string }
 
 type Props = {
-  sheetRef: Ref<BottomSheetHandle>
+  sheetRef: RefObject<BottomSheetHandle | null>
   /** Stack of views; the last one is shown. More than one shows a back arrow. */
   views: SheetView[]
   onBack: () => void
@@ -26,6 +30,8 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
   const notes = useNotes(view.book)
   const item = view.kind === 'item' && notes ? findItem(notes.notes, notes.articles, view.id) : undefined
   const title = view.kind === 'verse' ? formatVerse(view.book, view.c, view.v) : item ? itemTitle(view.book, item) : ''
+  // The verse the notes were opened for stays in view above the sheet.
+  const peek = views.find((v) => v.kind === 'verse')
 
   // One click handler for every link inside the notes.
   const onClick = (e: React.MouseEvent) => {
@@ -46,6 +52,7 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
       ref={sheetRef}
       label={`Study notes: ${title}`}
       onClosed={onClosed}
+      above={peek && <VersePeek book={peek.book} c={peek.c} v={peek.v} />}
       header={
         <div className="sheet-title-row">
           {views.length > 1 ? (
@@ -70,7 +77,15 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
         {!notes ? (
           <p className="muted">Loading…</p>
         ) : view.kind === 'verse' ? (
-          <VerseNotes book={view.book} c={view.c} v={view.v} notes={notes.notes} articles={notes.articles} />
+          <VerseNotes
+            key={`${view.book}.${view.c}.${view.v}`}
+            book={view.book}
+            c={view.c}
+            v={view.v}
+            notes={notes.notes}
+            articles={notes.articles}
+            onWrite={() => sheetRef.current?.expand()}
+          />
         ) : item ? (
           <ItemView book={view.book} item={item} onJump={onJump} />
         ) : (
@@ -87,7 +102,17 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
 
 // ---------------------------------------------------------------------------
 
-function VerseNotes({ book, c, v, notes, articles }: { book: string; c: number; v: number; notes: Note[]; articles: Article[] }) {
+type VerseNotesProps = {
+  book: string
+  c: number
+  v: number
+  notes: Note[]
+  articles: Article[]
+  /** The reader started writing their own note. */
+  onWrite: () => void
+}
+
+function VerseNotes({ book, c, v, notes, articles, onWrite }: VerseNotesProps) {
   const bsb = useBsb(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
   const footnotes = bsb?.footnotes.filter(([fc, fv]) => fc === c && fv === v).map((f) => f[2]) ?? []
@@ -96,7 +121,8 @@ function VerseNotes({ book, c, v, notes, articles }: { book: string; c: number; 
 
   return (
     <>
-      {text && <blockquote className="sheet-verse">{text}</blockquote>}
+      {/* The verse itself shows above the sheet; screen readers get it here. */}
+      {text && <p className="sr-only">{text}</p>}
 
       {covering.length === 0 && <p className="muted">There are no study notes on this verse.</p>}
       {covering.map((n) => (
@@ -136,7 +162,81 @@ function VerseNotes({ book, c, v, notes, articles }: { book: string; c: number; 
           ))}
         </section>
       )}
+
+      <MyNoteEditor noteKey={`${book}.${c}.${v}`} onFocus={onWrite} />
     </>
+  )
+}
+
+/** The reader's own note on a verse. Saves itself shortly after typing stops. */
+function MyNoteEditor({ noteKey, onFocus }: { noteKey: string; onFocus: () => void }) {
+  const { notes, save } = useMyNotes()
+  const stored = notes[noteKey]
+  const [draft, setDraft] = useState(stored?.text ?? '')
+  const [saving, setSaving] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // Save after a pause in typing, and when the sheet closes mid-edit.
+  const pending = useRef<string | null>(null)
+  const flush = useCallback(() => {
+    if (pending.current === null) return
+    save(noteKey, pending.current)
+    pending.current = null
+    setSaving(false)
+  }, [noteKey, save])
+  const flushOnClose = useRef(flush)
+  useLayoutEffect(() => {
+    flushOnClose.current = flush
+  })
+  useEffect(() => () => flushOnClose.current(), [])
+  useEffect(() => {
+    if (!saving) return
+    const t = window.setTimeout(flush, 600)
+    return () => window.clearTimeout(t)
+  }, [draft, saving, flush])
+
+  // Grow with the text instead of scrolling inside the box.
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px`
+  }, [draft])
+
+  const status = saving
+    ? 'Saving…'
+    : stored
+      ? `Saved ${new Date(stored.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`
+      : 'Only on this phone'
+
+  return (
+    <section className="sheet-section my-note">
+      <h3 className="sheet-section-title">
+        <label htmlFor="my-note">My notes</label>
+      </h3>
+      <textarea
+        ref={textareaRef}
+        id="my-note"
+        className="my-note-input"
+        rows={3}
+        value={draft}
+        placeholder="Write your own thoughts on this verse…"
+        onChange={(e) => {
+          setDraft(e.target.value)
+          pending.current = e.target.value
+          setSaving(true)
+        }}
+        onFocus={() => {
+          onFocus()
+          // Keep the box in view once the keyboard is up.
+          window.setTimeout(() => textareaRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)
+        }}
+        onBlur={flush}
+      />
+      <p className="my-note-status">
+        {status}
+      </p>
+    </section>
   )
 }
 
@@ -183,4 +283,22 @@ function findItem(notes: Note[], articles: Article[], id: string): Note | Articl
 
 function itemTitle(book: string, item: Note | Article): string {
   return 'title' in item ? item.title : `Note on ${refName(book)} ${formatCvRange(item.start, item.end)}`
+}
+
+/** The verse, shown in the space above the half-open sheet. */
+function VersePeek({ book, c, v }: { book: string; c: number; v: number }) {
+  const bsb = useBsb(book)
+  const text = bsb?.chapters[c - 1]?.[v - 1]
+  const boxRef = useRef<HTMLDivElement>(null)
+  const textRef = useRef<HTMLParagraphElement>(null)
+  const { textScale } = useSettings().settings
+  useFit(boxRef, textRef, [text, textScale], 0.4)
+  if (!text) return null
+  return (
+    <div ref={boxRef} className="verse-peek">
+      <p ref={textRef} className="verse-peek-text">
+        <VerseText text={text} red={bsb?.redByVerse[`${c}:${v}`]} />
+      </p>
+    </div>
+  )
 }

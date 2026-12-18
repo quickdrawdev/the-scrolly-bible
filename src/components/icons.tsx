@@ -70,3 +70,9 @@ export const InfoIcon = () => (
     <path d="M12 11v5.5M12 7.6v.2" {...stroke} />
   </svg>
 )
+
+export const PencilIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10zM13.5 7.5l3 3" {...stroke} />
+  </svg>
+)

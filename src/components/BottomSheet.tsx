@@ -3,6 +3,8 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 export type BottomSheetHandle = {
   /** Animate the sheet away, then call onClosed. */
   close: () => void
+  /** Open the sheet to full height. */
+  expand: () => void
 }
 
 type Props = {
@@ -11,6 +13,8 @@ type Props = {
   /** Drag handle area: drag it up for full height, down to dismiss. */
   header: ReactNode
   children: ReactNode
+  /** Shown in the space above the half-open sheet (tapping it closes the sheet). */
+  above?: ReactNode
   /** Called after the closing animation has finished. */
   onClosed: () => void
 }
@@ -26,9 +30,10 @@ const EASE = 'cubic-bezier(0.22, 0.9, 0.3, 1)'
  * full height or down to dismiss; tap the backdrop or press Escape to close.
  * The body scrolls on its own, so only the header is a drag handle.
  */
-export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
+export function BottomSheet({ ref, label, header, children, above, onClosed }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
+  const aboveRef = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(() => window.innerHeight)
   const [snap, setSnap] = useState<Snap>('closed')
   const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -54,8 +59,17 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
       sheet.style.transform = `translate3d(0, ${y}px, 0)`
       backdrop.style.transition = t === 'none' ? 'none' : `opacity ${t}`
       backdrop.style.opacity = String(Math.max(0, Math.min(1, 1 - y / height)))
+      const aboveBox = aboveRef.current
+      if (aboveBox) {
+        // Fully shown from half height up; rises into place as the sheet opens.
+        const half = yFor('half')
+        const shown = Math.max(0, Math.min(1, (height - y) / (height - half)))
+        aboveBox.style.transition = t === 'none' ? 'none' : `opacity ${t}, transform ${t}`
+        aboveBox.style.opacity = String(shown)
+        aboveBox.style.transform = `translate3d(0, ${Math.round((1 - shown) * height * 0.3)}px, 0)`
+      }
     },
-    [height],
+    [height, yFor],
   )
 
   useEffect(() => {
@@ -82,7 +96,8 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
   }, [snap, yFor, place])
 
   const close = useCallback(() => setSnap('closed'), [])
-  useImperativeHandle(ref, () => ({ close }), [close])
+  const expand = useCallback(() => setSnap('full'), [])
+  useImperativeHandle(ref, () => ({ close, expand }), [close, expand])
 
   useEffect(() => {
     sheetRef.current?.focus()
@@ -133,6 +148,11 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
   return (
     <div className="sheet-root">
       <div ref={backdropRef} className="sheet-backdrop" onClick={close} aria-hidden="true" />
+      {above && (
+        <div ref={aboveRef} className="sheet-above" style={{ height: yFor('half') }} onClick={close} aria-hidden="true">
+          {above}
+        </div>
+      )}
       <div
         ref={sheetRef}
         className="sheet"

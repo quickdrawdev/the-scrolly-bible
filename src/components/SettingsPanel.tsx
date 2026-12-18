@@ -49,6 +49,21 @@ export function SettingsPanel({ onClose, onAbout }: Props) {
           </div>
           <p className="text-preview">In the beginning was the Word, and the Word was with God, and the Word was God.</p>
         </div>
+        <div className="setting setting-row">
+          <span className="setting-label" id="red-letters-label">
+            Words of Jesus in red
+          </span>
+          <button
+            type="button"
+            role="switch"
+            className="switch"
+            aria-checked={settings.redLetters}
+            aria-labelledby="red-letters-label"
+            onClick={() => update({ redLetters: !settings.redLetters })}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
       </section>
 
       <section className="settings-group">

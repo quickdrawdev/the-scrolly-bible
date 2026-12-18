@@ -8,12 +8,14 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 
 ## Using the app
 
-- **Swipe up or down** to move one verse at a time. Each book opens with a card showing its purpose, and each chapter has a divider card.
-- **Tap a verse** to open the Tyndale study notes for it. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
-- **Press and hold a verse** to bookmark, copy or share it.
+- **Swipe up or down** to move one verse at a time. Each book opens with a card showing its purpose, and each chapter has a divider card. The column of segments on the left has one segment per verse in the chapter and steps down as you swipe.
+- **Tap a verse**, or the notes button at the bottom, to open the Tyndale study notes. The verse moves up above the notes so you can keep it in view. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
+- **My notes**: at the bottom of the notes sheet, write your own note on the verse. It saves as you type, and a pencil on the notes button marks verses you've written on.
+- **Bookmark icon** (top right of each verse) saves the verse. **Press and hold a verse** to bookmark, copy or share it.
+- **Words of Jesus in red**, which can be turned off in Settings.
 - **Books button** (top left) opens the book and chapter picker. **⋯** (top right) has Bookmarks and Settings.
-- **Settings**: dark, light or system theme, text size, and optional haptic ticks (off by default).
-- Your place, bookmarks and settings are saved on the phone. Everything works offline.
+- **Settings**: dark, light or system theme, text size, red letters, and optional haptic ticks (off by default).
+- Your place, bookmarks, notes and settings are saved on the phone only. Everything works offline. Uninstalling the app deletes them.
 
 ## Accessibility
 
@@ -121,11 +123,12 @@ Book codes are USFM (`GEN`, `JHN`, `1CO` ...), listed in `src/lib/books.ts`.
   "name": "John",
   "chapters": [["In the beginning was the Word...", "..."], ["..."]],
   "headings": [[1, 1, "The Beginning"]],
-  "footnotes": [[1, 5, "Or comprehended"]]
+  "footnotes": [[1, 5, "Or comprehended"]],
+  "red": []
 }
 ```
 
-`chapters[c-1][v-1]` is the verse text. Poetry lines are separated by `\n`. A `null` marks one of the 16 verses the BSB leaves out of the main text (for example Matthew 17:21), so verse numbers line up with every other English Bible. `headings` are `[chapter, before verse, text]` and include Psalm titles. `footnotes` are `[chapter, verse, text]`.
+`chapters[c-1][v-1]` is the verse text. Poetry lines are separated by `\n`. A `null` marks one of the 16 verses the BSB leaves out of the main text (for example Matthew 17:21), so verse numbers line up with every other English Bible. `headings` are `[chapter, before verse, text]` and include Psalm titles. `footnotes` are `[chapter, verse, text]`. `red` marks the words of Jesus as `[chapter, verse, start, end]` character ranges in the verse text (for John 3:16, `[3, 16, 0, 135]`). The source marks these, but drops the mark on words split off by a footnote or a poetry line. The build script fills those gaps only inside a quotation of Jesus that is still open, so narration such as "said Jesus," stays black.
 
 **`notes/{BOOK}.json`**
 
