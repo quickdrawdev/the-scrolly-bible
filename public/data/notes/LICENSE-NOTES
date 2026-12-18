@@ -1,0 +1,29 @@
+Tyndale Open Study Notes (converted)
+====================================
+
+The files in this folder are converted from the Tyndale Open Study Notes,
+release 1.25, downloaded from https://tyndaleopenresources.com
+
+  Tyndale Open Study Notes
+  Copyright (C) 2022 by Tyndale House Publishers.
+  Licensed under the Creative Commons Attribution-ShareAlike 4.0
+  International License (CC BY-SA 4.0).
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+Adapted from Tyndale Open Study Notes. The original work by Tyndale House
+Publishers is available for free at http://www.tyndaleopenresources.com.
+
+Changes made in this conversion (see scripts/build-data.ts):
+- Split from Tyndale's XML into one JSON file per Bible book.
+- Rebuilt the markup as simplified HTML (paragraph and span classes mapped to
+  plain HTML elements; titles moved out of the body).
+- Converted Bible reference links into data-ref attributes using USFM book
+  codes, and repaired a small number of truncated references using the
+  link's own text.
+- Theme articles and profiles are attached to each book their passage
+  covers.
+- Notes and links for Revelation 12:18 and 3 John 1:15 point to Revelation
+  12:17 and 3 John 1:14, where the Berean Standard Bible places that text.
+- The wording of the notes is unchanged.
+
+These converted files are shared under the same license, CC BY-SA 4.0.

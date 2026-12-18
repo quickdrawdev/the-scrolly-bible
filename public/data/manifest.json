@@ -1,0 +1,11 @@
+{
+  "bsb": {
+    "source": "https://bible.helloao.org/api/BSB/complete.json",
+    "license": "Public domain"
+  },
+  "tosn": {
+    "source": "https://tyndaleopenresources.com/wp-content/themes/tyndale-openresources/files/tyndale_open-studynotes.zip",
+    "release": "1.25",
+    "license": "CC BY-SA 4.0"
+  }
+}
