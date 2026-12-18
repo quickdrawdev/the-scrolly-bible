@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
-import { BookmarkIcon, BooksIcon, MoreIcon, ProgressIcon, SettingsIcon } from './icons'
+import { BookmarkIcon, BooksIcon, MoreIcon, SettingsIcon } from './icons'
 
 type Props = {
   onBooks: () => void
   onBookmarks: () => void
-  onProgress: () => void
   onSettings: () => void
 }
 
 /** Floating buttons in the top corners of the feed. */
-export function TopBar({ onBooks, onBookmarks, onProgress, onSettings }: Props) {
+export function TopBar({ onBooks, onBookmarks, onSettings }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -26,7 +25,7 @@ export function TopBar({ onBooks, onBookmarks, onProgress, onSettings }: Props) 
 
   return (
     <>
-      <button type="button" className="icon-button topbar-button left" onClick={onBooks} aria-label="Choose book and chapter">
+      <button type="button" className="icon-button topbar-button left" onClick={onBooks} aria-label="Books and reading progress">
         <BooksIcon />
       </button>
       <button
@@ -43,10 +42,6 @@ export function TopBar({ onBooks, onBookmarks, onProgress, onSettings }: Props) 
         <>
           <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
           <div className="menu" role="menu">
-            <button type="button" role="menuitem" className="menu-item" onClick={choose(onProgress)}>
-              <ProgressIcon />
-              Reading progress
-            </button>
             <button type="button" role="menuitem" className="menu-item" onClick={choose(onBookmarks)}>
               <BookmarkIcon size={20} />
               Bookmarks

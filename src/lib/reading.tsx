@@ -89,6 +89,8 @@ type ReadingContextValue = PlaceState & {
   chapterStats: (book: string, c: number) => Stats
   bookStats: (book: string) => Stats
   bibleStats: () => Stats
+  /** Where to pick up a chapter: its first unread verse, or verse 1 if all are read. */
+  resumeKey: (book: string, c: number) => string
   /** Changes whenever a verse is marked read, for memoizing on. */
   readVersion: number
 }
@@ -200,7 +202,15 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
         const s = bookStats(b.id)
         return { read: sum.read + s.read, total: sum.total + s.total }
       }, { read: 0, total: 0 } as Stats)
-    return { ...state, arrive, startTangent, readFrom, markRead, isRead, chapterStats, bookStats, bibleStats, readVersion }
+    const resumeKey = (book: string, c: number) => {
+      const s = slots.get(book)
+      const size = s?.sizes[c - 1] ?? 0
+      for (let v = 1; v <= size; v++) {
+        if (!s!.omitted.has(s!.starts[c - 1] + v - 1) && !isRead(book, c, v)) return `${book}.${c}.${v}`
+      }
+      return `${book}.${c}.1`
+    }
+    return { ...state, arrive, startTangent, readFrom, markRead, isRead, chapterStats, bookStats, bibleStats, resumeKey, readVersion }
     // readVersion makes the stats functions fresh after each change.
   }, [state, arrive, startTangent, readFrom, markRead, isRead, countRange, slots, readVersion])
 

@@ -6,7 +6,6 @@ import type { BottomSheetHandle } from './components/BottomSheet'
 import { BookmarksPanel } from './components/BookmarksPanel'
 import { BookPicker } from './components/BookPicker'
 import { ChapterProgress } from './components/ChapterProgress'
-import { ProgressPanel } from './components/ProgressPanel'
 import { FeedCard } from './components/FeedCard'
 import { BackIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
@@ -27,7 +26,7 @@ import { setPosition } from './lib/storage'
 import type { FeedItem } from './lib/feed'
 
 /** Full-screen panels. About opens on top of Settings. */
-type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about' | 'progress'
+type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
 
 type Props = { feed: Feed; initialIndex: number }
 
@@ -215,7 +214,6 @@ export default function App({ feed, initialIndex }: Props) {
         <TopBar
           onBooks={() => openPanel('picker')}
           onBookmarks={() => openPanel('bookmarks')}
-          onProgress={() => openPanel('progress')}
           onSettings={() => openPanel('settings')}
         />
       )}
@@ -236,8 +234,11 @@ export default function App({ feed, initialIndex }: Props) {
         <BookPicker
           currentBook={currentBook}
           currentChapter={currentChapter}
+          awayFromPlace={placeIndex !== index}
           onClose={closePanels}
-          onChoose={(book, c) => goTo(`${book}.${c}.1`)}
+          onJump={goTo}
+          onContinue={returnToPlace}
+          labelFor={(key) => labelFor(feed.items[findIndex(feed, key)])}
           onReadIntro={(book) => {
             closePanels()
             setIntroBook(book)
@@ -247,15 +248,6 @@ export default function App({ feed, initialIndex }: Props) {
       {panel === 'bookmarks' && <BookmarksPanel onClose={closePanels} onJump={(key) => goTo(key)} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanels} onAbout={() => openPanel('about')} />}
       {panel === 'about' && <AboutPanel onClose={closePanels} onBack={popPanel} />}
-      {panel === 'progress' && (
-        <ProgressPanel
-          feed={feed}
-          onClose={closePanels}
-          onContinue={returnToPlace}
-          onJump={goTo}
-          labelFor={(key) => labelFor(feed.items[findIndex(feed, key)])}
-        />
-      )}
 
       {introBook && (
         <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={followReference} onItem={openItem} />

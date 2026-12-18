@@ -897,16 +897,7 @@ button { font: inherit; color: inherit; }
   color: var(--accent);
 }
 
-/* ---- Reading progress ----------------------------------------------------- */
-
-.progress-place { text-align: center; padding: 0.5rem 0 1.5rem; border-bottom: 1px solid var(--faint); }
-.progress-label { margin: 0; font-size: 0.8rem; color: var(--muted); }
-.progress-place-ref { margin: 0.35rem 0 1rem; font-family: var(--serif); font-size: 1.5rem; }
-.progress-continue { font-size: 0.95rem; padding: 0.7rem 1.4rem; }
-
-.progress-bible { text-align: center; padding: 1.5rem 0; }
-.progress-percent { margin: 0 0 0.6rem; font-family: var(--serif); font-size: 2.4rem; }
-.progress-bible .progress-bar { width: 70%; height: 6px; margin: 0 auto 0.6rem; }
+/* ---- Reading progress (top of the Books screen) --------------------------- */
 
 .progress-bar {
   display: block;
@@ -922,25 +913,46 @@ button { font: inherit; color: inherit; }
   transform-origin: left;
 }
 
-.progress-section { margin-top: 1.5rem; }
-.progress-books, .recent-list { margin: 0; padding: 0; list-style: none; }
-.progress-book { border-bottom: 1px solid var(--faint); }
-.progress-book-row, .recent-row {
+.picker-summary { padding-bottom: 0.5rem; }
+.picker-summary .picker-heading { margin-top: 1.75rem; }
+.picker-continue {
+  display: block;
   width: 100%;
-  min-height: 48px;
-  display: grid;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.picker-overall { display: flex; align-items: center; gap: 0.9rem; }
+.picker-overall-percent { font-family: var(--serif); font-size: 2rem; line-height: 1; }
+.picker-overall-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.picker-recent {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -1.5rem;
+  padding: 0 1.5rem 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.picker-recent .pill { white-space: nowrap; }
+
+.picker-tile-percent { display: block; margin-top: 0.15rem; font-size: 0.7rem; color: var(--muted); }
+
+.picker-book-progress {
+  display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4rem 0.1rem;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font-size: 0.95rem;
-  text-align: left;
-  cursor: pointer;
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
-.progress-book-row { grid-template-columns: 8.5rem 1fr 3rem; }
-.progress-book-percent { text-align: right; font-size: 0.8rem; color: var(--muted); }
-.progress-chapters { padding: 0.25rem 0 1rem; }
-.recent-row { grid-template-columns: 1fr auto; border-bottom: 1px solid var(--faint); }
-.recent-time { font-size: 0.8rem; color: var(--muted); }
+.picker-book-progress .progress-bar { flex: 1; }

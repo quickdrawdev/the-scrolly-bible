@@ -11,12 +11,12 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 - **Swipe up or down** to move one verse at a time. Each book opens with a card showing its purpose, and each chapter has a divider card.
 - **Your reading place** follows you as you swipe. Jumping somewhere else (a reference in the notes, the book picker, a bookmark) is a tangent: a **Return to…** pill stays at the bottom, even after closing the app, until you return or tap **Read from here** to make the new spot your reading place. The app always reopens where you left off.
 - **Read verses**: a verse counts as read once it has been on screen for 2 seconds. The column on the left has one segment per verse in the chapter, filled for verses you've read, so skipped verses show as gaps.
-- **Reading progress** (in the **⋯** menu): your reading place with a Continue button, the whole Bible as a percentage, a bar for every book, chapter grids that fill as you read (tap a chapter to pick up at its first unread verse), and your recent places. Book and chapter tiles in the picker fill the same way.
+- **Books** (top left) is where you find your way and see your progress: **Continue reading** (when you're away from your reading place), how much of the Bible you've read, your recent places, then every book. Book and chapter tiles fill from the left as you read and show a percentage. Tapping a chapter picks up at its first unread verse.
 - **Tap a verse**, or the notes button at the bottom, to open the Tyndale study notes. The verse moves up above the notes so you can keep it in view. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
 - **My notes**: at the bottom of the notes sheet, write your own note on the verse. It saves as you type, and a pencil on the notes button marks verses you've written on.
 - **Bookmark icon** (top right of each verse) saves the verse. **Press and hold a verse** to bookmark, copy or share it.
 - **Words of Jesus in red**, which can be turned off in Settings.
-- **Books button** (top left) opens the book and chapter picker. **⋯** (top right) has Bookmarks and Settings.
+- **⋯** (top right) has Bookmarks and Settings.
 - **Settings**: dark, light or system theme, text size, red letters, and optional haptic ticks (off by default).
 - Your place, reading progress, bookmarks, notes and settings are saved on the phone only. Everything works offline. Uninstalling the app deletes them.
 
