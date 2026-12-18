@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { SnapPager } from './components/SnapPager'
-import { tick } from './lib/haptics'
 
 // Placeholder verses until the real feed lands in milestone 3.
 const SAMPLE = [
@@ -19,7 +18,6 @@ export default function App() {
       count={SAMPLE.length}
       index={index}
       onIndexChange={setIndex}
-      onSettle={() => void tick('light')}
       renderPage={(i) => (
         <section className="card">
           <p className="ref">{SAMPLE[i].ref}</p>
