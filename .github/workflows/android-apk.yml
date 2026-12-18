@@ -35,7 +35,16 @@ jobs:
           SDK=$(grep -oP 'compileSdkVersion\s*=\s*\K\d+' android/variables.gradle)
           SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-$SDK"
+          # Platform package names vary (android-36, android-36.1, android-37.0 ...),
+          # so look up the exact name the repository offers for this API level.
+          PKG=$("$SDKMANAGER" --list 2>/dev/null | grep -oE "platforms;android-$SDK(\.[0-9]+)?\b" | sort -uV | tail -1)
+          if [ -z "$PKG" ]; then
+            echo "No platform package for API $SDK. Available platforms:"
+            "$SDKMANAGER" --list 2>/dev/null | grep -oE 'platforms;android-[^ ]+' | sort -uV
+            exit 1
+          fi
+          echo "Installing $PKG"
+          "$SDKMANAGER" "$PKG"
 
       - name: Assemble debug APK
         working-directory: android
