@@ -76,3 +76,9 @@ export const PencilIcon = ({ size = 22 }: { size?: number }) => (
     <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10zM13.5 7.5l3 3" {...stroke} />
   </svg>
 )
+
+export const ProgressIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <path d="M5 19V13M10 19V9M15 19V11M20 19V5" {...stroke} />
+  </svg>
+)

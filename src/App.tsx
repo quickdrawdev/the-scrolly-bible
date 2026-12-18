@@ -6,8 +6,9 @@ import type { BottomSheetHandle } from './components/BottomSheet'
 import { BookmarksPanel } from './components/BookmarksPanel'
 import { BookPicker } from './components/BookPicker'
 import { ChapterProgress } from './components/ChapterProgress'
+import { ProgressPanel } from './components/ProgressPanel'
 import { FeedCard } from './components/FeedCard'
-import { BackIcon, CloseIcon } from './components/icons'
+import { BackIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
 import { NotesSheet, type SheetView } from './components/NotesSheet'
 import { SettingsPanel } from './components/SettingsPanel'
@@ -19,18 +20,18 @@ import { findIndex, itemKey, type Feed } from './lib/feed'
 import { tick } from './lib/haptics'
 import { BOOK_BY_ID } from './lib/books'
 import { formatVerse, refName } from './lib/refs'
+import { useReading } from './lib/reading'
 import { useSettings } from './lib/settings'
 import { copyText, shareText, verseWithReference } from './lib/share'
 import { setPosition } from './lib/storage'
 import type { FeedItem } from './lib/feed'
 
 /** Full-screen panels. About opens on top of Settings. */
-type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
-
-/** Where to go back to after following a reference out of the notes. */
-type ReturnTo = { key: string; label: string }
+type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about' | 'progress'
 
 type Props = { feed: Feed; initialIndex: number }
+
+const READ_AFTER_MS = 2000
 
 export default function App({ feed, initialIndex }: Props) {
   const { settings } = useSettings()
@@ -39,7 +40,6 @@ export default function App({ feed, initialIndex }: Props) {
   const [introBook, setIntroBook] = useState<string | null>(null)
   const [sheetViews, setSheetViews] = useState<SheetView[] | null>(null)
   const [actionsFor, setActionsFor] = useState<VerseRef | null>(null)
-  const [returnTo, setReturnTo] = useState<ReturnTo | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const settledOnce = useRef(false)
@@ -48,6 +48,10 @@ export default function App({ feed, initialIndex }: Props) {
   const panel = panels[panels.length - 1] ?? null
   const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null
   const here = feed.items[index]
+  const reading = useReading()
+  const { arrive, startTangent, readFrom, markRead } = reading
+  const placeIndex = findIndex(feed, reading.place)
+  const onTangent = reading.tangent && placeIndex !== index
 
   const closeSheet = useCallback(() => sheetRef.current?.close(), [])
   const openPanel = (name: PanelName) => setPanels((p) => [...p, name])
@@ -76,35 +80,48 @@ export default function App({ feed, initialIndex }: Props) {
   const onSettle = useCallback(
     (i: number) => {
       void setPosition(itemKey(feed.items[i]))
+      arrive(itemKey(feed.items[i]))
       if (settings.haptics) void tick(settings.hapticStrength)
       // Screen readers hear each new card. Skip the first one on launch.
       if (settledOnce.current) void describeItem(feed.items[i]).then(setAnnouncement)
       settledOnce.current = true
     },
-    [feed, settings.haptics, settings.hapticStrength],
+    [feed, arrive, settings.haptics, settings.hapticStrength],
   )
 
-  /** Jump the feed to a "JHN.3.16" key and close whatever is open. */
+  // Cards leave room at the bottom for the Return pill.
+  useEffect(() => {
+    document.documentElement.classList.toggle('on-tangent', onTangent)
+  }, [onTangent])
+
+  // A verse counts as read once it has been on screen for 2 seconds.
+  useEffect(() => {
+    if (here.kind !== 'verse') return
+    const t = window.setTimeout(() => markRead(here.book, here.c, here.v), READ_AFTER_MS)
+    return () => window.clearTimeout(t)
+  }, [here, markRead])
+
+  /**
+   * Jump the feed to a "JHN.3.16" key and close whatever is open. Jumping
+   * away from the reading place starts a tangent; the place stays put.
+   */
   const goTo = useCallback(
-    (key: string, { remember = false } = {}) => {
-      if (remember && here.kind === 'verse') {
-        setReturnTo({ key: itemKey(here), label: formatVerse(here.book, here.c, here.v) })
-      }
+    (key: string) => {
+      const target = findIndex(feed, key)
+      if (target !== placeIndex) startTangent()
       closeSheet()
       setIntroBook(null)
       setPanels([])
-      setIndex(findIndex(feed, key))
+      setIndex(target)
     },
-    [feed, here, closeSheet],
+    [feed, placeIndex, startTangent, closeSheet],
   )
+  const followReference = goTo
 
-  /** Following a reference out of the notes keeps a way back. */
-  const followReference = useCallback((key: string) => goTo(key, { remember: true }), [goTo])
-
-  const goBack = () => {
-    if (!returnTo) return
-    setIndex(findIndex(feed, returnTo.key))
-    setReturnTo(null)
+  const returnToPlace = () => {
+    closeSheet()
+    setPanels([])
+    setIndex(placeIndex)
   }
 
   /** A link to another note, article or book intro (data-item in note HTML). */
@@ -191,25 +208,26 @@ export default function App({ feed, initialIndex }: Props) {
       />
 
       {here.kind !== 'book' && !sheetViews && (
-        <ChapterProgress book={here.book} c={here.c} v={here.kind === 'verse' ? here.v : 0} />
+        <ChapterProgress book={here.book} c={here.c} v={here.kind === 'verse' ? here.v : 0} isRead={reading.isRead} />
       )}
 
       {!overlayOpen && (
         <TopBar
           onBooks={() => openPanel('picker')}
           onBookmarks={() => openPanel('bookmarks')}
+          onProgress={() => openPanel('progress')}
           onSettings={() => openPanel('settings')}
         />
       )}
 
-      {returnTo && !overlayOpen && (
-        <div className="back-chip">
-          <button type="button" className="back-chip-main" onClick={goBack}>
+      {onTangent && !overlayOpen && (
+        <div className="back-chip" role="group" aria-label="Reading place">
+          <button type="button" className="back-chip-main" onClick={returnToPlace}>
             <BackIcon size={16} />
-            Back to {returnTo.label}
+            <span className="back-chip-label">Return to {labelFor(feed.items[placeIndex])}</span>
           </button>
-          <button type="button" className="back-chip-close" onClick={() => setReturnTo(null)} aria-label="Dismiss">
-            <CloseIcon />
+          <button type="button" className="back-chip-alt" onClick={() => readFrom(itemKey(here))}>
+            Read from here
           </button>
         </div>
       )}
@@ -229,6 +247,15 @@ export default function App({ feed, initialIndex }: Props) {
       {panel === 'bookmarks' && <BookmarksPanel onClose={closePanels} onJump={(key) => goTo(key)} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanels} onAbout={() => openPanel('about')} />}
       {panel === 'about' && <AboutPanel onClose={closePanels} onBack={popPanel} />}
+      {panel === 'progress' && (
+        <ProgressPanel
+          feed={feed}
+          onClose={closePanels}
+          onContinue={returnToPlace}
+          onJump={goTo}
+          labelFor={(key) => labelFor(feed.items[findIndex(feed, key)])}
+        />
+      )}
 
       {introBook && (
         <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={followReference} onItem={openItem} />
@@ -280,4 +307,11 @@ async function describeItem(item: FeedItem): Promise<string> {
   } catch {
     return formatVerse(item.book, item.c, item.v)
   }
+}
+
+/** A short name for a card: "John 3:16", "John 3" or "John". */
+function labelFor(item: FeedItem): string {
+  if (item.kind === 'verse') return formatVerse(item.book, item.c, item.v)
+  if (item.kind === 'chapter') return `${refName(item.book)} ${item.c}`
+  return BOOK_BY_ID.get(item.book)?.name ?? item.book
 }

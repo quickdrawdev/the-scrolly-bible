@@ -579,8 +579,9 @@ button { font: inherit; color: inherit; }
   position: fixed;
   z-index: 5;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 4.25rem);
+  bottom: calc(var(--safe-bottom) + 4.6rem); /* just above the notes button */
   transform: translateX(-50%);
+  max-width: calc(100vw - 1.5rem);
   display: flex;
   align-items: center;
   border: 1px solid var(--faint);
@@ -599,7 +600,12 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   font-size: 0.85rem;
 }
-.back-chip-main { padding: 0 0.5rem 0 0.9rem; }
+.back-chip-main { padding: 0 0.5rem 0 0.9rem; min-width: 0; }
+.back-chip-label { overflow: hidden; text-overflow: ellipsis; }
+.back-chip-alt { flex: none; }
+
+/* Room for the Return pill under the verse. */
+.on-tangent .card { padding-bottom: calc(var(--safe-bottom) + 7.75rem); }
 .back-chip-close { padding: 0 0.85rem 0 0.4rem; color: var(--muted); }
 
 /* ---- Top bar and menu ----------------------------------------------------- */
@@ -873,3 +879,68 @@ button { font: inherit; color: inherit; }
 
 /* Keeps the screen-reader Previous / Next buttons inside the viewport. */
 .sr-nav { position: fixed; top: 0; left: 0; }
+
+/* Read share as a fill from the left, on picker and progress tiles. */
+.picker-tile.has-read {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accent) 42%, var(--bg-raised)) var(--p),
+    var(--bg-raised) var(--p)
+  );
+}
+
+/* ---- Return pill ---------------------------------------------------------- */
+
+.back-chip .back-chip-alt {
+  padding: 0 0.95rem 0 0.75rem;
+  border-left: 1px solid var(--faint);
+  color: var(--accent);
+}
+
+/* ---- Reading progress ----------------------------------------------------- */
+
+.progress-place { text-align: center; padding: 0.5rem 0 1.5rem; border-bottom: 1px solid var(--faint); }
+.progress-label { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.progress-place-ref { margin: 0.35rem 0 1rem; font-family: var(--serif); font-size: 1.5rem; }
+.progress-continue { font-size: 0.95rem; padding: 0.7rem 1.4rem; }
+
+.progress-bible { text-align: center; padding: 1.5rem 0; }
+.progress-percent { margin: 0 0 0.6rem; font-family: var(--serif); font-size: 2.4rem; }
+.progress-bible .progress-bar { width: 70%; height: 6px; margin: 0 auto 0.6rem; }
+
+.progress-bar {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--faint);
+  overflow: hidden;
+}
+.progress-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.progress-section { margin-top: 1.5rem; }
+.progress-books, .recent-list { margin: 0; padding: 0; list-style: none; }
+.progress-book { border-bottom: 1px solid var(--faint); }
+.progress-book-row, .recent-row {
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.progress-book-row { grid-template-columns: 8.5rem 1fr 3rem; }
+.progress-book-percent { text-align: right; font-size: 0.8rem; color: var(--muted); }
+.progress-chapters { padding: 0.25rem 0 1rem; }
+.recent-row { grid-template-columns: 1fr auto; border-bottom: 1px solid var(--faint); }
+.recent-time { font-size: 0.8rem; color: var(--muted); }

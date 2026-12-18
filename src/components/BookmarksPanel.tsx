@@ -16,7 +16,7 @@ export function BookmarksPanel({ onClose, onJump }: Props) {
     <Panel title="Bookmarks" onClose={onClose}>
       {bookmarks.length === 0 ? (
         <p className="empty-state">
-          No bookmarks yet. Press and hold a verse, then choose <strong>Bookmark</strong>.
+          No bookmarks yet. Tap the bookmark at the top right of a verse, or press and hold a verse and choose <strong>Bookmark</strong>.
         </p>
       ) : (
         <ul className="bookmark-list">

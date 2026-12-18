@@ -7,9 +7,10 @@ import './index.css'
 import { BookmarksProvider, loadBookmarks } from './lib/bookmarks'
 import { BSB_OMITTED_VERSES } from './lib/books'
 import { loadCounts } from './lib/data'
-import { buildFeed, findIndex } from './lib/feed'
+import { buildFeed, findIndex, itemKey } from './lib/feed'
 import { applyTextScale, applyTheme, loadSettings, SettingsProvider } from './lib/settings'
 import { loadMyNotes, MyNotesProvider } from './lib/myNotes'
+import { loadReading, ReadingProvider } from './lib/reading'
 import { getPosition } from './lib/storage'
 
 const root = createRoot(document.getElementById('root')!)
@@ -31,9 +32,10 @@ async function followSystemFontSize() {
 
 // Everything the first screen needs is loaded before the first render, so
 // the theme, text size and reading position are right from the start.
-Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), followSystemFontSize()]).then(
-  ([counts, position, settings, bookmarks, myNotes]) => {
+Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), loadReading(), followSystemFontSize()]).then(
+  ([counts, position, settings, bookmarks, myNotes, reading]) => {
     const feed = buildFeed(counts, BSB_OMITTED_VERSES)
+    const start = findIndex(feed, position)
     applyTheme(settings.theme)
     applyTextScale(settings.textScale)
     root.render(
@@ -41,7 +43,9 @@ Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadM
         <SettingsProvider initial={settings}>
           <BookmarksProvider initial={bookmarks}>
             <MyNotesProvider initial={myNotes}>
-              <App feed={feed} initialIndex={findIndex(feed, position)} />
+              <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
+                <App feed={feed} initialIndex={start} />
+              </ReadingProvider>
             </MyNotesProvider>
           </BookmarksProvider>
         </SettingsProvider>

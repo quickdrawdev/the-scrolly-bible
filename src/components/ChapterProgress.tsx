@@ -1,13 +1,19 @@
 import { useBsb } from '../lib/data'
 
-type Props = { book: string; c: number; /** 0 on a chapter card, before verse 1. */ v: number }
+type Props = {
+  book: string
+  c: number
+  /** 0 on a chapter card, before verse 1. */
+  v: number
+  isRead: (book: string, c: number, v: number) => boolean
+}
 
 /**
  * A column of segments down the left edge, one per verse in the chapter.
- * Segments up to the current verse are filled, and the current one is
- * highlighted, so it steps down with each swipe.
+ * Verses you have read are filled and the current one is highlighted, so
+ * skipped verses show as gaps.
  */
-export function ChapterProgress({ book, c, v }: Props) {
+export function ChapterProgress({ book, c, v, isRead }: Props) {
   const total = useBsb(book)?.chapters[c - 1]?.length ?? 0
   if (!total) return null
   // Long chapters (Psalm 119 has 176 verses) get thinner gaps.
@@ -15,7 +21,7 @@ export function ChapterProgress({ book, c, v }: Props) {
   return (
     <div className="chapter-progress" style={{ gap }} aria-hidden="true">
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i + 1 < v ? 'done' : i + 1 === v ? 'current' : undefined} />
+        <span key={i} className={i + 1 === v ? 'current' : isRead(book, c, i + 1) ? 'done' : undefined} />
       ))}
     </div>
   )

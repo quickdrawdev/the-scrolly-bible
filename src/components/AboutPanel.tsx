@@ -11,7 +11,7 @@ export function AboutPanel({ onClose, onBack }: Props) {
     <Panel title="About & Credits" onClose={onClose} onBack={onBack}>
       <div className="about">
         <p>
-          Scrolly Spirit is a personal Bible reader: one verse at a time, with study notes for each verse. It has no
+          The Scrolly Bible is a personal Bible reader: one verse at a time, with study notes for each verse. It has no
           accounts, ads or analytics, and the Bible text and notes are stored on this device.
         </p>
 

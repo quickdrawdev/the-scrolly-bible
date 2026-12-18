@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Scrolly Spirit</string>
-    <string name="title_activity_main">Scrolly Spirit</string>
+    <string name="app_name">The Scrolly Bible</string>
+    <string name="title_activity_main">The Scrolly Bible</string>
     <string name="package_name">com.scrollyspirit.app</string>
     <string name="custom_url_scheme">com.scrollyspirit.app</string>
 </resources>
