@@ -787,6 +787,34 @@ button { font: inherit; color: inherit; }
 .switch[aria-checked='true'] .switch-knob { transform: translateX(20px); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+.time-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+  color-scheme: dark;
+}
+[data-theme='light'] .time-input { color-scheme: light; }
+
+.day-chips { display: flex; justify-content: space-between; gap: 0.4rem; }
+.day-chip {
+  flex: 1;
+  max-width: 2.9rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--faint);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.day-chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.day-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .settings-link {
   display: flex;
   align-items: center;

@@ -14,7 +14,13 @@ import { BOOKS, BSB_OMITTED_VERSES } from './books'
 import type { VerseCounts } from './data'
 
 export type Recent = { key: string; at: number }
-export type PlaceState = { place: string; tangent: boolean; recent: Recent[] }
+export type PlaceState = {
+  place: string
+  tangent: boolean
+  recent: Recent[]
+  /** The last day a verse was read, as "YYYY-MM-DD" in local time. */
+  lastReadDay?: string
+}
 export type Stats = { read: number; total: number }
 
 const PLACE_KEY = 'reading'
@@ -187,6 +193,8 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
       if (bytes[slot >> 3] & mask) return
       bytes[slot >> 3] |= mask
       setReadVersion((n) => n + 1)
+      const day = localDay()
+      setState((s) => (s.lastReadDay === day ? s : { ...s, lastReadDay: day }))
     },
     [slotOf],
   )
@@ -240,6 +248,12 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
   }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion])
 
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>
+}
+
+/** Today (or the given time) as "YYYY-MM-DD" in local time. */
+export function localDay(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 /** Adds a visit to the recent list, keeping one entry per chapter. */

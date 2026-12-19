@@ -19,6 +19,7 @@ import { findIndex, itemKey, type Feed } from './lib/feed'
 import { tick } from './lib/haptics'
 import { BOOK_BY_ID } from './lib/books'
 import { formatVerse, refName } from './lib/refs'
+import { useReminderSync } from './lib/useReminderSync'
 import { useReading } from './lib/reading'
 import { useSettings } from './lib/settings'
 import { copyText, shareText, verseWithReference } from './lib/share'
@@ -48,6 +49,7 @@ export default function App({ feed, initialIndex }: Props) {
   const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null
   const here = feed.items[index]
   const reading = useReading()
+  useReminderSync()
   const { arrive, startTangent, readFrom, markRead } = reading
   const placeIndex = findIndex(feed, reading.place)
   const onTangent = reading.tangent && placeIndex !== index

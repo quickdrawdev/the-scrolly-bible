@@ -18,7 +18,8 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 - **Words of Jesus in red**, which can be turned off in Settings.
 - **⋯** (top right) has Bookmarks and Settings.
 - **Bookmarks**: search by reference, verse text or your note, show only verses with notes, and sort newest first or in Bible order (grouped by book).
-- **Settings** has three groups. **Reading**: dark, light or system theme, text size and red letters. **Feel**: optional haptic ticks (off by default). **Your data**: back up, restore, and start a new read-through (clears reading progress, keeps bookmarks and notes).
+- **Settings** has three groups. **Reading**: dark, light or system theme, text size and red letters. **Feel**: optional haptic ticks (off by default). **Reminder**: a daily notification to read (off by default), with a time, the days of the week, and an option to skip days you've already read. It names your reading place ("Pick up at John 3:17"). Turning it on asks Android for permission to show notifications. **Your data**: back up, restore, and start a new read-through (clears reading progress, keeps bookmarks and notes).
+- Reminders are set on the phone for the next four weeks and topped up each time you leave the app, so they keep naming your latest place. They can arrive a few minutes late, because exact timing would need Android's "Alarms & reminders" permission, which a reading nudge doesn't need.
 - Your place, reading progress, bookmarks, notes and settings are saved on the phone only. Everything works offline. Uninstalling the app deletes them, so use **Back up** now and then. It makes one small JSON file and opens the share menu so you can save it to Drive, email it and so on. **Restore from a backup** reads that file back and replaces what's on the phone.
 
 ## Accessibility
@@ -32,7 +33,7 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 ## Stack
 
 - Vite + React + TypeScript
-- Capacitor 9 for the Android app, with the official plugins for app (back button), clipboard, filesystem (to write the backup file before sharing it), haptics, preferences, share and text zoom
+- Capacitor 9 for the Android app, with the official plugins for app (back button), clipboard, filesystem (to write the backup file before sharing it), haptics, local notifications (daily reminders, scheduled on the phone), preferences, share and text zoom
 - Plain CSS, no UI framework
 
 ## Setup

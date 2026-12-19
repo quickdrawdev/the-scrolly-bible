@@ -17,6 +17,14 @@ export type Settings = {
   hapticStrength: HapticStrength
   /** Show the words of Jesus in red. */
   redLetters: boolean
+  /** Daily reading reminder. Off by default. */
+  reminder: boolean
+  /** "HH:MM", 24-hour, local time. */
+  reminderTime: string
+  /** Days to remind on, 0 = Sunday to 6 = Saturday. */
+  reminderDays: number[]
+  /** No reminder on a day you've already read. */
+  reminderSkipRead: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,6 +33,10 @@ export const DEFAULT_SETTINGS: Settings = {
   haptics: false,
   hapticStrength: 'light',
   redLetters: true,
+  reminder: false,
+  reminderTime: '07:00',
+  reminderDays: [0, 1, 2, 3, 4, 5, 6],
+  reminderSkipRead: true,
 }
 
 export const TEXT_SCALE_MIN = 0.8

@@ -8,6 +8,7 @@ import { useMyNotes } from '../lib/myNotes'
 import { percentRead, useReading } from '../lib/reading'
 import { Panel } from './Panel'
 import { Segmented } from './Segmented'
+import { askPermission, canRemind, describeTime, reminderTimes } from '../lib/reminders'
 
 type Props = {
   onClose: () => void
@@ -113,6 +114,8 @@ export function SettingsPanel({ onClose, onAbout }: Props) {
         )}
       </section>
 
+      <ReminderSettings />
+
       <DataSettings />
 
       <section className="settings-group">
@@ -122,6 +125,120 @@ export function SettingsPanel({ onClose, onAbout }: Props) {
         </button>
       </section>
     </Panel>
+  )
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+/** The daily reading reminder: on or off, what time, which days. */
+function ReminderSettings() {
+  const { settings, update } = useSettings()
+  const { lastReadDay } = useReading()
+  const [blocked, setBlocked] = useState(false)
+  const next = reminderTimes(settings, lastReadDay)[0]
+
+  const toggle = async () => {
+    if (settings.reminder) {
+      update({ reminder: false })
+      return
+    }
+    const allowed = await askPermission()
+    setBlocked(!allowed)
+    if (allowed) update({ reminder: true })
+  }
+
+  const toggleDay = (day: number) => {
+    const days = settings.reminderDays.includes(day)
+      ? settings.reminderDays.filter((d) => d !== day)
+      : [...settings.reminderDays, day].sort()
+    update({ reminderDays: days })
+  }
+
+  let status = ''
+  if (blocked) status = 'Notifications are turned off for this app. Turn them on in Android Settings, then try again.'
+  else if (settings.reminder && settings.reminderDays.length === 0) status = 'Pick at least one day.'
+  else if (settings.reminder && next) status = `Next reminder: ${describeTime(next)}`
+  if (settings.reminder && !canRemind()) status = 'Reminders only go off in the Android app.'
+
+  return (
+    <section className="settings-group">
+      <h3 className="settings-heading">Reminder</h3>
+      <div className="setting setting-row">
+        <span className="setting-label" id="reminder-label">
+          Daily reminder to read
+        </span>
+        <button
+          id="reminder"
+          type="button"
+          role="switch"
+          className="switch"
+          aria-checked={settings.reminder}
+          aria-labelledby="reminder-label"
+          onClick={() => void toggle()}
+        >
+          <span className="switch-knob" />
+        </button>
+      </div>
+
+      {settings.reminder && (
+        <>
+          <div className="setting setting-row">
+            <label className="setting-label" htmlFor="reminder-time">
+              Time
+            </label>
+            <input
+              id="reminder-time"
+              className="time-input"
+              type="time"
+              value={settings.reminderTime}
+              onChange={(e) => e.target.value && update({ reminderTime: e.target.value })}
+            />
+          </div>
+
+          <div className="setting">
+            <span className="setting-label" id="reminder-days-label">
+              Days
+            </span>
+            <div className="day-chips" role="group" aria-labelledby="reminder-days-label">
+              {DAYS.map((name, day) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="day-chip"
+                  aria-label={name}
+                  aria-pressed={settings.reminderDays.includes(day)}
+                  onClick={() => toggleDay(day)}
+                >
+                  {name[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="setting setting-row">
+            <span className="setting-label" id="reminder-skip-label">
+              Skip days I've already read
+            </span>
+            <button
+              type="button"
+              role="switch"
+              className="switch"
+              aria-checked={settings.reminderSkipRead}
+              aria-labelledby="reminder-skip-label"
+              onClick={() => update({ reminderSkipRead: !settings.reminderSkipRead })}
+            >
+              <span className="switch-knob" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {status && (
+        <p className="settings-status" role="status">
+          {status}
+        </p>
+      )}
+    </section>
   )
 }
 
