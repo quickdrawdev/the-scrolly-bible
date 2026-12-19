@@ -6,6 +6,7 @@ import App from './App.tsx'
 import './index.css'
 import { BookmarksProvider, loadBookmarks } from './lib/bookmarks'
 import { BSB_OMITTED_VERSES } from './lib/books'
+import { ConfirmProvider } from './lib/confirm'
 import { loadCounts } from './lib/data'
 import { buildFeed, findIndex, itemKey } from './lib/feed'
 import { applyTextScale, applyTheme, loadSettings, SettingsProvider } from './lib/settings'
@@ -41,13 +42,15 @@ Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadM
     root.render(
       <StrictMode>
         <SettingsProvider initial={settings}>
-          <BookmarksProvider initial={bookmarks}>
-            <MyNotesProvider initial={myNotes}>
-              <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
-                <App feed={feed} initialIndex={start} />
-              </ReadingProvider>
-            </MyNotesProvider>
-          </BookmarksProvider>
+          <ConfirmProvider>
+            <BookmarksProvider initial={bookmarks}>
+              <MyNotesProvider initial={myNotes}>
+                <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
+                  <App feed={feed} initialIndex={start} />
+                </ReadingProvider>
+              </MyNotesProvider>
+            </BookmarksProvider>
+          </ConfirmProvider>
         </SettingsProvider>
       </StrictMode>,
     )

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { BOOKS, BOOK_BY_ID, type Book } from '../lib/books'
 import { percentRead, readFillStyle, useReading, type Stats } from '../lib/reading'
+import { useLongPress } from '../lib/useLongPress'
+import { ActionSheet } from './ActionSheet'
 import { Panel } from './Panel'
 
 type Props = {
@@ -27,6 +29,11 @@ export function BookPicker(props: Props) {
   const { currentBook, currentChapter, onClose, onJump, onReadIntro } = props
   const reading = useReading()
   const [book, setBook] = useState<Book | null>(null)
+  // Press and hold a tile to mark a whole book or chapter read or unread.
+  const [marking, setMarking] = useState<{ book: Book; c: number | null } | null>(null)
+  const markSheet = marking && (
+    <MarkSheet book={marking.book} c={marking.c} onClose={() => setMarking(null)} />
+  )
 
   if (book) {
     const stats = reading.bookStats(book.id)
@@ -40,10 +47,13 @@ export function BookPicker(props: Props) {
           book={book}
           current={book.id === currentBook ? currentChapter : null}
           onChoose={(c) => onJump(reading.resumeKey(book.id, c))}
+          onHold={(c) => setMarking({ book, c })}
         />
+        <p className="picker-hint">Press and hold a chapter to mark it read or unread.</p>
         <button type="button" className="pill picker-intro" onClick={() => onReadIntro(book.id)}>
           Read the introduction to {book.name}
         </button>
+        {markSheet}
       </Panel>
     )
   }
@@ -60,7 +70,10 @@ export function BookPicker(props: Props) {
           if (b.chapters === 1) onJump(reading.resumeKey(id, 1))
           else setBook(b)
         }}
+        onHold={(id) => setMarking({ book: BOOK_BY_ID.get(id)!, c: null })}
       />
+      <p className="picker-hint">Press and hold a book to mark it read or unread.</p>
+      {markSheet}
     </Panel>
   )
 }
@@ -113,9 +126,9 @@ function Bar({ stats }: { stats: Stats }) {
 
 const readLabel = (stats: Stats) => (stats.read === 0 ? '' : `, ${percentRead(stats)} read`)
 
-type BookGridProps = { current: string; scrollToCurrent: boolean; onChoose: (id: string) => void }
+type BookGridProps = { current: string; scrollToCurrent: boolean; onChoose: (id: string) => void; onHold: (id: string) => void }
 
-function BookGrid({ current, scrollToCurrent, onChoose }: BookGridProps) {
+function BookGrid({ current, scrollToCurrent, onChoose, onHold }: BookGridProps) {
   const currentRef = useRef<HTMLButtonElement>(null)
   const reading = useReading()
 
@@ -136,19 +149,18 @@ function BookGrid({ current, scrollToCurrent, onChoose }: BookGridProps) {
             {BOOKS.filter((b) => b.testament === t).map((b) => {
               const stats = reading.bookStats(b.id)
               return (
-                <button
+                <Tile
                   key={b.id}
-                  ref={b.id === current ? currentRef : undefined}
-                  type="button"
-                  className={`picker-tile${b.id === current ? ' is-current' : ''}${stats.read ? ' has-read' : ''}`}
-                  style={readFillStyle(stats)}
-                  onClick={() => onChoose(b.id)}
-                  aria-label={`${b.name}${readLabel(stats)}`}
-                  aria-current={b.id === current ? 'true' : undefined}
+                  tileRef={b.id === current ? currentRef : undefined}
+                  current={b.id === current}
+                  stats={stats}
+                  label={`${b.name}${readLabel(stats)}`}
+                  onChoose={() => onChoose(b.id)}
+                  onHold={() => onHold(b.id)}
                 >
                   {b.name}
                   {stats.read > 0 && <span className="picker-tile-percent">{percentRead(stats)}</span>}
-                </button>
+                </Tile>
               )
             })}
           </div>
@@ -158,27 +170,77 @@ function BookGrid({ current, scrollToCurrent, onChoose }: BookGridProps) {
   )
 }
 
-function ChapterGrid({ book, current, onChoose }: { book: Book; current: number | null; onChoose: (c: number) => void }) {
+type ChapterGridProps = { book: Book; current: number | null; onChoose: (c: number) => void; onHold: (c: number) => void }
+
+function ChapterGrid({ book, current, onChoose, onHold }: ChapterGridProps) {
   const reading = useReading()
   return (
     <div className="picker-grid chapters" role="list" aria-label={`${book.name} chapters`}>
       {Array.from({ length: book.chapters }, (_, i) => i + 1).map((c) => {
         const stats = reading.chapterStats(book.id, c)
         return (
-          <button
+          <Tile
             key={c}
-            type="button"
             role="listitem"
-            className={`picker-tile${c === current ? ' is-current' : ''}${stats.read ? ' has-read' : ''}`}
-            style={readFillStyle(stats)}
-            onClick={() => onChoose(c)}
-            aria-label={`${book.id === 'PSA' ? 'Psalm' : 'Chapter'} ${c}${readLabel(stats)}`}
-            aria-current={c === current ? 'true' : undefined}
+            current={c === current}
+            stats={stats}
+            label={`${book.id === 'PSA' ? 'Psalm' : 'Chapter'} ${c}${readLabel(stats)}`}
+            onChoose={() => onChoose(c)}
+            onHold={() => onHold(c)}
           >
             {c}
-          </button>
+          </Tile>
         )
       })}
     </div>
+  )
+}
+
+type TileProps = {
+  current: boolean
+  stats: Stats
+  label: string
+  role?: string
+  tileRef?: Ref<HTMLButtonElement>
+  onChoose: () => void
+  onHold: () => void
+  children: ReactNode
+}
+
+/** A book or chapter tile: tap to open, press and hold to mark read. */
+function Tile({ current, stats, label, role, tileRef, onChoose, onHold, children }: TileProps) {
+  const longPress = useLongPress(onHold)
+  return (
+    <button
+      ref={tileRef}
+      type="button"
+      role={role}
+      className={`picker-tile${current ? ' is-current' : ''}${stats.read ? ' has-read' : ''}`}
+      style={readFillStyle(stats)}
+      onClick={() => !longPress.consumeClick() && onChoose()}
+      {...longPress.handlers}
+      aria-label={label}
+      aria-current={current ? 'true' : undefined}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** The choices after pressing and holding a book or chapter tile. */
+function MarkSheet({ book, c, onClose }: { book: Book; c: number | null; onClose: () => void }) {
+  const reading = useReading()
+  const stats = c ? reading.chapterStats(book.id, c) : reading.bookStats(book.id)
+  const name = c ? `${book.id === 'PSA' ? 'Psalm' : book.name} ${c}` : book.name
+  const actions = []
+  if (stats.read < stats.total) actions.push({ label: `Mark ${name} as read`, onSelect: () => reading.setRead(book.id, c, true) })
+  if (stats.read > 0) actions.push({ label: `Mark ${name} as unread`, onSelect: () => reading.setRead(book.id, c, false) })
+  return (
+    <ActionSheet
+      title={name}
+      message={stats.read ? `${percentRead(stats)} read` : 'Not started'}
+      actions={actions}
+      onClose={onClose}
+    />
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useBookmarks } from '../lib/bookmarks'
+import { useBookmarkActions } from '../lib/bookmarks'
 import { formatVerse } from '../lib/refs'
 import { BookmarkIcon, CopyIcon, NotesIcon, ShareIcon } from './icons'
 
@@ -15,7 +15,7 @@ type Props = {
 
 /** Small action sheet shown after pressing and holding a verse. */
 export function VerseActions({ verse, onClose, onCopy, onShare, onNotes }: Props) {
-  const { isBookmarked, toggle } = useBookmarks()
+  const { isBookmarked, toggle } = useBookmarkActions()
   const key = `${verse.book}.${verse.c}.${verse.v}`
   const marked = isBookmarked(key)
   const firstRef = useRef<HTMLButtonElement>(null)

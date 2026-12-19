@@ -2,6 +2,9 @@
 
 import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useConfirm } from './confirm'
+import { useMyNotes } from './myNotes'
+import { formatVerse } from './refs'
 
 export type Bookmark = { key: string; added: number }
 
@@ -22,6 +25,8 @@ type BookmarksContextValue = {
   bookmarks: Bookmark[]
   isBookmarked: (key: string) => boolean
   toggle: (key: string) => void
+  /** Adds the bookmark if it isn't there already. */
+  add: (key: string) => void
   remove: (key: string) => void
 }
 
@@ -45,6 +50,7 @@ export function BookmarksProvider({ initial, children }: { initial: Bookmark[]; 
       isBookmarked: (key) => keys.has(key),
       toggle: (key) =>
         save((list) => (list.some((b) => b.key === key) ? list.filter((b) => b.key !== key) : [{ key, added: Date.now() }, ...list])),
+      add: (key) => save((list) => (list.some((b) => b.key === key) ? list : [{ key, added: Date.now() }, ...list])),
       remove: (key) => save((list) => list.filter((b) => b.key !== key)),
     }
   }, [bookmarks, save])
@@ -56,4 +62,34 @@ export function useBookmarks(): BookmarksContextValue {
   const ctx = useContext(BookmarksContext)
   if (!ctx) throw new Error('useBookmarks must be used inside BookmarksProvider')
   return ctx
+}
+
+/**
+ * Bookmark actions for buttons: adding is instant, removing asks first (and
+ * says that a note on the verse is kept).
+ */
+export function useBookmarkActions() {
+  const bookmarks = useBookmarks()
+  const confirm = useConfirm()
+  const { notes } = useMyNotes()
+
+  const remove = useCallback(
+    async (key: string) => {
+      const [book, c, v] = key.split('.')
+      const ok = await confirm({
+        title: `Remove bookmark on ${formatVerse(book, Number(c), Number(v))}?`,
+        message: key in notes ? 'Your note on this verse is kept. You can find it again in the study notes.' : undefined,
+        confirmLabel: 'Remove bookmark',
+      })
+      if (ok) bookmarks.remove(key)
+    },
+    [bookmarks, confirm, notes],
+  )
+
+  const toggle = useCallback(
+    (key: string) => (bookmarks.isBookmarked(key) ? void remove(key) : bookmarks.add(key)),
+    [bookmarks, remove],
+  )
+
+  return { toggle, remove, isBookmarked: bookmarks.isBookmarked }
 }

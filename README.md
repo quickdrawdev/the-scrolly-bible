@@ -11,14 +11,15 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 - **Swipe up or down** to move one verse at a time. Each book opens with a card showing its purpose, and each chapter has a divider card.
 - **Your reading place** follows you as you swipe. Jumping somewhere else (a reference in the notes, the book picker, a bookmark) is a tangent: a **Return to…** pill stays at the bottom, even after closing the app, until you return or tap **Read from here** to make the new spot your reading place. The app always reopens where you left off.
 - **Read verses**: a verse counts as read once it has been on screen for 2 seconds. The column on the left has one segment per verse in the chapter, filled for verses you've read, so skipped verses show as gaps.
-- **Books** (top left) is where you find your way and see your progress: **Continue reading** (when you're away from your reading place), how much of the Bible you've read, your recent places, then every book. Book and chapter tiles fill from the left as you read and show a percentage. Tapping a chapter picks up at its first unread verse.
-- **Tap a verse**, or the notes button at the bottom, to open the Tyndale study notes. The verse moves up above the notes so you can keep it in view. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
-- **My notes**: at the bottom of the notes sheet, write your own note on the verse. It saves as you type, and a pencil on the notes button marks verses you've written on.
-- **Bookmark icon** (top right of each verse) saves the verse. **Press and hold a verse** to bookmark, copy or share it.
+- **Books** (top left) is where you find your way and see your progress: **Continue reading** (when you're away from your reading place), how much of the Bible you've read, your recent places, then every book. Book and chapter tiles fill from the left as you read and show a percentage. Tapping a chapter picks up at its first unread verse. **Press and hold** a book or chapter tile to mark it read or unread, for passages you read elsewhere.
+- **Tap a verse**, or the notes button at the bottom, to open the Tyndale study notes. The verse stays where it is, and a copy is pinned at the top of the notes so you can refer back to it while you scroll. Drag the sheet up for full screen. Tap a reference in the notes to jump there, and use the "Back to..." chip to return.
+- **My notes**: at the bottom of the notes sheet, write your own note on the verse. It saves as you type, and a pencil on the notes button marks verses you've written on. Writing a note also bookmarks the verse.
+- **Bookmark icon** (top right of each verse) saves the verse. Removing a bookmark always asks first. **Press and hold a verse** to bookmark, copy or share it.
 - **Words of Jesus in red**, which can be turned off in Settings.
 - **⋯** (top right) has Bookmarks and Settings.
-- **Settings**: dark, light or system theme, text size, red letters, and optional haptic ticks (off by default).
-- Your place, reading progress, bookmarks, notes and settings are saved on the phone only. Everything works offline. Uninstalling the app deletes them.
+- **Bookmarks**: search by reference, verse text or your note, show only verses with notes, and sort newest first or in Bible order (grouped by book).
+- **Settings** has three groups. **Reading**: dark, light or system theme, text size and red letters. **Feel**: optional haptic ticks (off by default). **Your data**: back up, restore, and start a new read-through (clears reading progress, keeps bookmarks and notes).
+- Your place, reading progress, bookmarks, notes and settings are saved on the phone only. Everything works offline. Uninstalling the app deletes them, so use **Back up** now and then. It makes one small JSON file and opens the share menu so you can save it to Drive, email it and so on. **Restore from a backup** reads that file back and replaces what's on the phone.
 
 ## Accessibility
 
@@ -31,7 +32,7 @@ Personal, non-commercial use. No accounts, no backend, no analytics.
 ## Stack
 
 - Vite + React + TypeScript
-- Capacitor 9 for the Android app, with the official plugins for app (back button), clipboard, haptics, preferences, share and text zoom
+- Capacitor 9 for the Android app, with the official plugins for app (back button), clipboard, filesystem (to write the backup file before sharing it), haptics, preferences, share and text zoom
 - Plain CSS, no UI framework
 
 ## Setup

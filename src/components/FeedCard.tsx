@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { BOOK_BY_ID } from '../lib/books'
 import { useBsb, useNotes } from '../lib/data'
 import type { FeedItem } from '../lib/feed'
-import { useBookmarks } from '../lib/bookmarks'
+import { useBookmarkActions } from '../lib/bookmarks'
 import { formatVerse } from '../lib/refs'
 import { useMyNotes } from '../lib/myNotes'
 import { useSettings } from '../lib/settings'
@@ -97,7 +97,7 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
   const noteCount = notes?.noteCounts[c - 1]?.[v - 1] ?? 0
   const reference = formatVerse(book, c, v)
   const key = `${book}.${c}.${v}`
-  const bookmarks = useBookmarks()
+  const bookmarks = useBookmarkActions()
   const marked = bookmarks.isBookmarked(key)
   const hasMyNote = key in useMyNotes().notes
   const longPress = useLongPress(() => onVerseActions(book, c, v))

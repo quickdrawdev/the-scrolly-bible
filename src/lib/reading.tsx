@@ -85,6 +85,10 @@ type ReadingContextValue = PlaceState & {
   /** Make the given card the reading place and end the tangent. */
   readFrom: (key: string) => void
   markRead: (book: string, c: number, v: number) => void
+  /** Mark a whole chapter (or, with no chapter, a whole book) read or unread. */
+  setRead: (book: string, c: number | null, read: boolean) => void
+  /** Clear all read verses, for a new read-through. The reading place stays. */
+  resetProgress: () => void
   isRead: (book: string, c: number, v: number) => boolean
   chapterStats: (book: string, c: number) => Stats
   bookStats: (book: string) => Stats
@@ -153,6 +157,27 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
     [slots, bits],
   )
 
+  const setRead = useCallback(
+    (book: string, c: number | null, read: boolean) => {
+      const s = slots.get(book)
+      const bytes = bits.get(book)
+      if (!s || !bytes) return
+      const from = c ? s.starts[c - 1] : 0
+      const to = c ? from + s.sizes[c - 1] : s.size
+      for (let i = from; i < to; i++) {
+        if (read) bytes[i >> 3] |= 1 << (i % 8)
+        else bytes[i >> 3] &= ~(1 << (i % 8))
+      }
+      setReadVersion((n) => n + 1)
+    },
+    [slots, bits],
+  )
+
+  const resetProgress = useCallback(() => {
+    for (const bytes of bits.values()) bytes.fill(0)
+    setReadVersion((n) => n + 1)
+  }, [bits])
+
   const markRead = useCallback(
     (book: string, c: number, v: number) => {
       const at = slotOf(book, c, v)
@@ -210,9 +235,9 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
       }
       return `${book}.${c}.1`
     }
-    return { ...state, arrive, startTangent, readFrom, markRead, isRead, chapterStats, bookStats, bibleStats, resumeKey, readVersion }
+    return { ...state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, chapterStats, bookStats, bibleStats, resumeKey, readVersion }
     // readVersion makes the stats functions fresh after each change.
-  }, [state, arrive, startTangent, readFrom, markRead, isRead, countRange, slots, readVersion])
+  }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion])
 
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>
 }

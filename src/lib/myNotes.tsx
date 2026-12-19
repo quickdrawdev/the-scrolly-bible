@@ -1,8 +1,10 @@
 // The reader's own notes on verses, stored on the device. Keys are feed keys
-// ("JHN.3.16"). Notes stay on this phone: uninstalling the app removes them.
+// ("JHN.3.16"). Writing a note also bookmarks the verse, so notes are easy to
+// find again from Bookmarks. Uninstalling the app removes them (back up first).
 
 import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useBookmarks } from './bookmarks'
 
 export type MyNote = { text: string; updated: number }
 export type MyNotes = Record<string, MyNote>
@@ -29,8 +31,10 @@ const MyNotesContext = createContext<MyNotesContextValue | null>(null)
 
 export function MyNotesProvider({ initial, children }: { initial: MyNotes; children: ReactNode }) {
   const [notes, setNotes] = useState(initial)
+  const { add: addBookmark } = useBookmarks()
 
   const save = useCallback((key: string, text: string) => {
+    if (text.trim()) addBookmark(key)
     setNotes((all) => {
       const next = { ...all }
       if (text.trim()) next[key] = { text, updated: Date.now() }
@@ -38,7 +42,7 @@ export function MyNotesProvider({ initial, children }: { initial: MyNotes; child
       void Preferences.set({ key: KEY, value: JSON.stringify(next) })
       return next
     })
-  }, [])
+  }, [addBookmark])
 
   const value = useMemo(() => ({ notes, save }), [notes, save])
   return <MyNotesContext.Provider value={value}>{children}</MyNotesContext.Provider>

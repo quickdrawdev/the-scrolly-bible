@@ -2,8 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { abbreviationsIn } from '../lib/abbreviations'
 import { useBsb, useNotes, type Article, type Note } from '../lib/data'
 import { useMyNotes } from '../lib/myNotes'
-import { useSettings } from '../lib/settings'
-import { useFit } from '../lib/useFit'
 import { dataRefStart, formatCvRange, formatVerse, isRange, refName } from '../lib/refs'
 import { sanitizeNoteHtml } from '../lib/sanitize'
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet'
@@ -30,8 +28,6 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
   const notes = useNotes(view.book)
   const item = view.kind === 'item' && notes ? findItem(notes.notes, notes.articles, view.id) : undefined
   const title = view.kind === 'verse' ? formatVerse(view.book, view.c, view.v) : item ? itemTitle(view.book, item) : ''
-  // The verse the notes were opened for stays in view above the sheet.
-  const peek = views.find((v) => v.kind === 'verse')
 
   // One click handler for every link inside the notes.
   const onClick = (e: React.MouseEvent) => {
@@ -52,7 +48,6 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
       ref={sheetRef}
       label={`Study notes: ${title}`}
       onClosed={onClosed}
-      above={peek && <VersePeek book={peek.book} c={peek.c} v={peek.v} />}
       header={
         <div className="sheet-title-row">
           {views.length > 1 ? (
@@ -121,8 +116,12 @@ function VerseNotes({ book, c, v, notes, articles, onWrite }: VerseNotesProps) {
 
   return (
     <>
-      {/* The verse itself shows above the sheet; screen readers get it here. */}
-      {text && <p className="sr-only">{text}</p>}
+      {/* The verse stays pinned at the top while the notes scroll under it. */}
+      {text && (
+        <blockquote className={`sheet-verse${text.length > 260 ? ' long' : ''}`}>
+          <VerseText text={text} red={bsb?.redByVerse[`${c}:${v}`]} />
+        </blockquote>
+      )}
 
       {covering.length === 0 && <p className="muted">There are no study notes on this verse.</p>}
       {covering.map((n) => (
@@ -285,20 +284,3 @@ function itemTitle(book: string, item: Note | Article): string {
   return 'title' in item ? item.title : `Note on ${refName(book)} ${formatCvRange(item.start, item.end)}`
 }
 
-/** The verse, shown in the space above the half-open sheet. */
-function VersePeek({ book, c, v }: { book: string; c: number; v: number }) {
-  const bsb = useBsb(book)
-  const text = bsb?.chapters[c - 1]?.[v - 1]
-  const boxRef = useRef<HTMLDivElement>(null)
-  const textRef = useRef<HTMLParagraphElement>(null)
-  const { textScale } = useSettings().settings
-  useFit(boxRef, textRef, [text, textScale], 0.4)
-  if (!text) return null
-  return (
-    <div ref={boxRef} className="verse-peek">
-      <p ref={textRef} className="verse-peek-text">
-        <VerseText text={text} red={bsb?.redByVerse[`${c}:${v}`]} />
-      </p>
-    </div>
-  )
-}
