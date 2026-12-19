@@ -81,8 +81,9 @@ export function BookPicker(props: Props) {
 function ProgressSummary({ awayFromPlace, onContinue, onJump, labelFor }: Props) {
   const reading = useReading()
   const bible = reading.bibleStats()
-  // The reading place is already the first thing offered, so leave it out here.
-  const recent = reading.recent.filter((r) => r.key !== reading.place).slice(0, 12)
+  const [showAll, setShowAll] = useState(false)
+  const all = reading.recent.slice(0, MAX_RECENT_SHOWN)
+  const recent = showAll ? all : all.slice(0, RECENT_FOLDED)
 
   return (
     <section className="picker-summary">
@@ -104,16 +105,43 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, labelFor }: Props)
           <ul className="picker-recent">
             {recent.map((r) => (
               <li key={r.key}>
-                <button type="button" className="pill" onClick={() => onJump(r.key)}>
-                  {labelFor(r.key)}
+                <button type="button" className="picker-recent-row" onClick={() => onJump(r.key)}>
+                  <span className="picker-recent-ref">{labelFor(r.key)}</span>
+                  <time className="picker-recent-time" dateTime={new Date(r.at).toISOString()}>
+                    {visitedAt(r.at)}
+                  </time>
                 </button>
               </li>
             ))}
           </ul>
+          {all.length > RECENT_FOLDED && (
+            <button type="button" className="picker-recent-more" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
+              {showAll ? 'Show fewer' : `Show all ${all.length}`}
+            </button>
+          )}
         </>
       )}
     </section>
   )
+}
+
+const MAX_RECENT_SHOWN = 15
+/** Recent places shown before "Show all", so the books stay close. */
+const RECENT_FOLDED = 5
+
+/** "Today, 9:42 AM", "Yesterday, 8:15 PM", "Mon, Dec 14, 7:03 AM", "Dec 14, 2025, 7:03 AM". */
+function visitedAt(at: number, now = new Date()): string {
+  const date = new Date(at)
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const days = Math.round((new Date(now.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000)
+  if (days === 0) return `Today, ${time}`
+  if (days === 1) return `Yesterday, ${time}`
+  const sameYear = date.getFullYear() === now.getFullYear()
+  const day = date.toLocaleDateString(
+    undefined,
+    sameYear ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' },
+  )
+  return `${day}, ${time}`
 }
 
 function Bar({ stats }: { stats: Stats }) {

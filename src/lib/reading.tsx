@@ -6,7 +6,8 @@
 //   from the new spot.
 // - Which verses you have read: a verse counts once it has been on screen for
 //   a couple of seconds. Kept as one bit per verse slot, per book.
-// - Recent places: the last chapters you visited, newest first.
+// - Recent places: the last 15 chapters you visited, newest first, each with
+//   the last verse you were on there and when.
 
 import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -25,7 +26,7 @@ export type Stats = { read: number; total: number }
 
 const PLACE_KEY = 'reading'
 const READ_KEY = 'readVerses'
-const MAX_RECENT = 30
+const MAX_RECENT = 15
 
 // ---------------------------------------------------------------------------
 // Verse slots: each book's verses numbered 0..n-1 in order.
