@@ -6,6 +6,9 @@
 //   from the new spot.
 // - Which verses you have read: a verse counts once it has been on screen for
 //   a couple of seconds. Kept as one bit per verse slot, per book.
+// - Pins: up to 3 side threads (say, Psalms alongside Romans). Open a pin and
+//   swipe on from it, and the pin moves with you; jump anywhere else and it
+//   stays where you left it.
 // - Recent places: the last 15 chapters you visited, newest first, each with
 //   the last verse you were on there and when.
 
@@ -15,18 +18,23 @@ import { BOOKS, BSB_OMITTED_VERSES } from './books'
 import type { VerseCounts } from './data'
 
 export type Recent = { key: string; at: number }
+export type Pin = { id: string; key: string; at: number }
 export type PlaceState = {
   place: string
   tangent: boolean
   recent: Recent[]
   /** The last day a verse was read, as "YYYY-MM-DD" in local time. */
   lastReadDay?: string
+  pins?: Pin[]
+  /** The pin you opened and are reading on from, which moves as you swipe. */
+  following?: string | null
 }
 export type Stats = { read: number; total: number }
 
 const PLACE_KEY = 'reading'
 const READ_KEY = 'readVerses'
 const MAX_RECENT = 15
+export const MAX_PINS = 3
 
 // ---------------------------------------------------------------------------
 // Verse slots: each book's verses numbered 0..n-1 in order.
@@ -104,6 +112,11 @@ type ReadingContextValue = PlaceState & {
   resumeKey: (book: string, c: number) => string
   /** Changes whenever a verse is marked read, for memoizing on. */
   readVersion: number
+  pins: Pin[]
+  /** Pin a recent place, keeping its time. */
+  pin: (key: string, at: number) => void
+  unpin: (id: string) => void
+  follow: (id: string | null) => void
 }
 
 const ReadingContext = createContext<ReadingContextValue | null>(null)
@@ -146,10 +159,31 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
   const arrive = useCallback((key: string) => {
     setState((s) => {
       const recent = addRecent(s.recent, key)
-      if (s.tangent) return key === s.place ? { ...s, tangent: false, recent } : { ...s, recent }
-      return { ...s, place: key, recent }
+      const pins = s.following ? s.pins?.map((p) => (p.id === s.following ? { ...p, key, at: Date.now() } : p)) : s.pins
+      if (s.tangent) return key === s.place ? { ...s, tangent: false, recent, pins } : { ...s, recent, pins }
+      return { ...s, place: key, recent, pins }
     })
   }, [])
+
+  const pin = useCallback(
+    (key: string, at: number) =>
+      setState((s) => {
+        const pins = s.pins ?? []
+        if (pins.length >= MAX_PINS || pins.some((p) => chapterOf(p.key) === chapterOf(key))) return s
+        return { ...s, pins: [...pins, { id: String(Date.now()), key, at }] }
+      }),
+    [],
+  )
+  const unpin = useCallback(
+    (id: string) =>
+      setState((s) => ({ ...s, pins: (s.pins ?? []).filter((p) => p.id !== id), following: s.following === id ? null : s.following })),
+    [],
+  )
+  /** Start following a pin (just opened it), or stop following (jumped elsewhere). */
+  const follow = useCallback(
+    (id: string | null) => setState((s) => ((s.following ?? null) === id ? s : { ...s, following: id })),
+    [],
+  )
 
   const startTangent = useCallback(() => setState((s) => (s.tangent ? s : { ...s, tangent: true })), [])
   const readFrom = useCallback((key: string) => setState((s) => ({ ...s, place: key, tangent: false })), [])
@@ -244,9 +278,27 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
       }
       return `${book}.${c}.1`
     }
-    return { ...state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, chapterStats, bookStats, bibleStats, resumeKey, readVersion }
+    return {
+      ...state,
+      pins: state.pins ?? [],
+      arrive,
+      startTangent,
+      readFrom,
+      markRead,
+      setRead,
+      resetProgress,
+      isRead,
+      chapterStats,
+      bookStats,
+      bibleStats,
+      resumeKey,
+      readVersion,
+      pin,
+      unpin,
+      follow,
+    }
     // readVersion makes the stats functions fresh after each change.
-  }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion])
+  }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion, pin, unpin, follow])
 
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>
 }
@@ -257,11 +309,12 @@ export function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** "JHN.3.16" as "JHN.3". A book card ("JHN") is the start of chapter 1. */
+export const chapterOf = (k: string) => (k.includes('.') ? k.split('.').slice(0, 2).join('.') : `${k}.1`)
+
 /** Adds a visit to the recent list, keeping one entry per chapter. */
 function addRecent(recent: Recent[], key: string): Recent[] {
-  // A book card ("JHN") is the start of chapter 1.
-  const chapter = (k: string) => (k.includes('.') ? k.split('.').slice(0, 2).join('.') : `${k}.1`)
-  const rest = recent.filter((r) => chapter(r.key) !== chapter(key))
+  const rest = recent.filter((r) => chapterOf(r.key) !== chapterOf(key))
   return [{ key, at: Date.now() }, ...rest].slice(0, MAX_RECENT)
 }
 

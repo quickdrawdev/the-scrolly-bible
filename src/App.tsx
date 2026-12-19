@@ -52,7 +52,7 @@ export default function App({ feed, initialIndex }: Props) {
   const here = feed.items[index]
   const reading = useReading()
   useReminderSync()
-  const { arrive, startTangent, readFrom, markRead } = reading
+  const { arrive, startTangent, readFrom, markRead, follow } = reading
   const placeIndex = findIndex(feed, reading.place)
   const onTangent = reading.tangent && placeIndex !== index
 
@@ -113,16 +113,24 @@ export default function App({ feed, initialIndex }: Props) {
     (key: string) => {
       const target = findIndex(feed, key)
       if (target !== placeIndex) startTangent()
+      follow(null) // a jump leaves any pin you were reading on from
       closeSheet()
       setIntroBook(null)
       setPanels([])
       setIndex(target)
     },
-    [feed, placeIndex, startTangent, closeSheet],
+    [feed, placeIndex, startTangent, follow, closeSheet],
   )
   const followReference = goTo
 
+  /** Open a pin: like any jump, but the pin then moves as you swipe on. */
+  const openPin = (pin: { id: string; key: string }) => {
+    goTo(pin.key)
+    follow(pin.id)
+  }
+
   const returnToPlace = () => {
+    follow(null)
     closeSheet()
     setPanels([])
     setIndex(placeIndex)
@@ -247,6 +255,7 @@ export default function App({ feed, initialIndex }: Props) {
           onClose={closePanels}
           onJump={goTo}
           onContinue={returnToPlace}
+          onOpenPin={openPin}
           labelFor={(key) => labelFor(feed.items[findIndex(feed, key)])}
           onReadIntro={(book) => {
             closePanels()

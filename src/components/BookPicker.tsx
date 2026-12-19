@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { BOOKS, BOOK_BY_ID, type Book } from '../lib/books'
-import { percentRead, readFillStyle, useReading, type Stats } from '../lib/reading'
+import { chapterOf, MAX_PINS, percentRead, readFillStyle, useReading, type Pin, type Stats } from '../lib/reading'
+import { PinIcon } from './icons'
 import { useLongPress } from '../lib/useLongPress'
 import { ActionSheet } from './ActionSheet'
 import { Panel } from './Panel'
@@ -16,6 +17,8 @@ type Props = {
   onJump: (key: string) => void
   /** Go to the reading place. */
   onContinue: () => void
+  /** Open a pin, which then follows you as you read on. */
+  onOpenPin: (pin: Pin) => void
   onReadIntro: (book: string) => void
   labelFor: (key: string) => string
 }
@@ -63,7 +66,8 @@ export function BookPicker(props: Props) {
       <ProgressSummary {...props} />
       <BookGrid
         current={currentBook}
-        scrollToCurrent={!props.awayFromPlace}
+        // Open at the top when there are pins to pick from.
+        scrollToCurrent={!props.awayFromPlace && reading.pins.length === 0}
         onChoose={(id) => {
           const b = BOOK_BY_ID.get(id)!
           // One-chapter books go straight to the text.
@@ -78,11 +82,15 @@ export function BookPicker(props: Props) {
   )
 }
 
-function ProgressSummary({ awayFromPlace, onContinue, onJump, labelFor }: Props) {
+function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFor }: Props) {
   const reading = useReading()
   const bible = reading.bibleStats()
   const [showAll, setShowAll] = useState(false)
-  const all = reading.recent.slice(0, MAX_RECENT_SHOWN)
+  const { pins } = reading
+  const pinned = new Set(pins.map((p) => chapterOf(p.key)))
+  const canPin = pins.length < MAX_PINS
+  // A pinned chapter shows under Pinned, not again under Recent.
+  const all = reading.recent.slice(0, MAX_RECENT_SHOWN).filter((r) => !pinned.has(chapterOf(r.key)))
   const recent = showAll ? all : all.slice(0, RECENT_FOLDED)
 
   return (
@@ -99,21 +107,66 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, labelFor }: Props)
           <Bar stats={bible} />
         </span>
       </div>
+      {pins.length > 0 && (
+        <>
+          <h3 className="picker-heading">Pinned</h3>
+          <ul className="picker-recent">
+            {pins.map((p) => {
+              const book = p.key.split('.')[0]
+              const stats = reading.bookStats(book)
+              return (
+                <li key={p.id} className="picker-recent-item">
+                  <button type="button" className="picker-recent-row pinned" onClick={() => onOpenPin(p)}>
+                    <span className="picker-recent-ref">{labelFor(p.key)}</span>
+                    <span className="picker-pin-progress">
+                      {BOOK_BY_ID.get(book)?.name}, {stats.read ? `${percentRead(stats)} read` : 'not started'}
+                    </span>
+                    <time className="picker-recent-time" dateTime={new Date(p.at).toISOString()}>
+                      {visitedAt(p.at)}
+                    </time>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button picker-pin on"
+                    onClick={() => reading.unpin(p.id)}
+                    aria-label={`Unpin ${labelFor(p.key)}`}
+                  >
+                    <PinIcon filled />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+
       {recent.length > 0 && (
         <>
           <h3 className="picker-heading">Recent</h3>
           <ul className="picker-recent">
             {recent.map((r) => (
-              <li key={r.key}>
+              <li key={r.key} className="picker-recent-item">
                 <button type="button" className="picker-recent-row" onClick={() => onJump(r.key)}>
                   <span className="picker-recent-ref">{labelFor(r.key)}</span>
                   <time className="picker-recent-time" dateTime={new Date(r.at).toISOString()}>
                     {visitedAt(r.at)}
                   </time>
                 </button>
+                {canPin && (
+                  <button
+                    type="button"
+                    className="icon-button picker-pin"
+                    onClick={() => reading.pin(r.key, r.at)}
+                    aria-label={`Pin ${labelFor(r.key)}`}
+                  >
+                    <PinIcon />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+          {pins.length === 0 && <p className="picker-pin-hint">Pin up to {MAX_PINS} places to keep side readings going.</p>}
+          {!canPin && <p className="picker-pin-hint">You have {MAX_PINS} pins. Unpin one to pin another.</p>}
           {all.length > RECENT_FOLDED && (
             <button type="button" className="picker-recent-more" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
               {showAll ? 'Show fewer' : `Show all ${all.length}`}

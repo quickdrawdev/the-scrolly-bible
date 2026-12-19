@@ -87,3 +87,11 @@ export const ReactIcon = ({ size = 24 }: { size?: number }) => (
     <path d="M19 2.5v5M16.5 5h5" {...stroke} />
   </svg>
 )
+
+/** A push pin, filled when pinned. */
+export const PinIcon = ({ filled = false, size = 20 }: { filled?: boolean; size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z" {...stroke} fill={filled ? 'currentColor' : 'none'} />
+    <path d="M12 14v6.5" {...stroke} />
+  </svg>
+)
