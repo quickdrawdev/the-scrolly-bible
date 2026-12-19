@@ -8,7 +8,7 @@ import { Preferences } from '@capacitor/preferences'
 import { Share } from '@capacitor/share'
 
 /** Every Preferences key the app writes. */
-const KEYS = ['position', 'settings', 'bookmarks', 'myNotes', 'reading', 'readVerses'] as const
+const KEYS = ['position', 'settings', 'bookmarks', 'myNotes', 'reactions', 'reading', 'readVerses'] as const
 
 const APP = 'the-scrolly-bible'
 const VERSION = 1

@@ -76,3 +76,14 @@ export const PencilIcon = ({ size = 22 }: { size?: number }) => (
     <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10zM13.5 7.5l3 3" {...stroke} />
   </svg>
 )
+
+/** A smiley with a small plus: add a reaction. */
+export const ReactIcon = ({ size = 24 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <path d="M20.6 11.2A8.6 8.6 0 1 1 12.8 3.4" {...stroke} />
+    <path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8" {...stroke} />
+    <circle cx="9" cy="10" r="1.1" fill="currentColor" />
+    <circle cx="15" cy="10" r="1.1" fill="currentColor" />
+    <path d="M19 2.5v5M16.5 5h5" {...stroke} />
+  </svg>
+)

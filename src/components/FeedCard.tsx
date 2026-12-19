@@ -8,7 +8,8 @@ import { useMyNotes } from '../lib/myNotes'
 import { useSettings } from '../lib/settings'
 import { useFit } from '../lib/useFit'
 import { useLongPress } from '../lib/useLongPress'
-import { BookmarkIcon, NotesIcon, PencilIcon } from './icons'
+import { BookmarkIcon, NotesIcon, PencilIcon, ReactIcon } from './icons'
+import { reactionById, useReactions } from '../lib/reactions'
 import { VerseText } from './VerseText'
 
 type Props = {
@@ -17,12 +18,16 @@ type Props = {
   onOpenNotes: (book: string, c: number, v: number) => void
   /** Press and hold on a verse: bookmark, copy, share. */
   onVerseActions: (book: string, c: number, v: number) => void
+  /** The reaction button: how the verse made you feel. */
+  onReact: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions }: Props) {
+export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions, onReact }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
-  return <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} />
+  return (
+    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} onReact={onReact} />
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -83,9 +88,10 @@ type VerseCardProps = {
   v: number
   onOpenNotes: Props['onOpenNotes']
   onVerseActions: Props['onVerseActions']
+  onReact: Props['onReact']
 }
 
-function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) {
+function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -100,6 +106,7 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
   const bookmarks = useBookmarkActions()
   const marked = bookmarks.isBookmarked(key)
   const hasMyNote = key in useMyNotes().notes
+  const reaction = reactionById(useReactions().reactions[key]?.id)
   const longPress = useLongPress(() => onVerseActions(book, c, v))
   const openNotes = () => {
     if (!longPress.consumeClick()) onOpenNotes(book, c, v)
@@ -158,6 +165,15 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions }: VerseCardProps) 
         <NotesIcon size={22} />
         {noteCount > 0 && <span>{noteCount}</span>}
         {hasMyNote && <PencilIcon size={16} />}
+      </button>
+
+      <button
+        type="button"
+        className={`card-react${reaction ? ' on' : ''}`}
+        onClick={() => onReact(book, c, v)}
+        aria-label={reaction ? `Your reaction: ${reaction.label}. Change reaction to ${reference}` : `React to ${reference}`}
+      >
+        {reaction ? <span className="card-react-emoji">{reaction.emoji}</span> : <ReactIcon />}
       </button>
     </section>
   )

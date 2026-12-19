@@ -11,6 +11,7 @@ import { loadCounts } from './lib/data'
 import { buildFeed, findIndex, itemKey } from './lib/feed'
 import { applyTextScale, applyTheme, loadSettings, SettingsProvider } from './lib/settings'
 import { loadMyNotes, MyNotesProvider } from './lib/myNotes'
+import { loadReactions, ReactionsProvider } from './lib/reactions'
 import { loadReading, ReadingProvider } from './lib/reading'
 import { getPosition } from './lib/storage'
 
@@ -33,8 +34,8 @@ async function followSystemFontSize() {
 
 // Everything the first screen needs is loaded before the first render, so
 // the theme, text size and reading position are right from the start.
-Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), loadReading(), followSystemFontSize()]).then(
-  ([counts, position, settings, bookmarks, myNotes, reading]) => {
+Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), loadReactions(), loadReading(), followSystemFontSize()]).then(
+  ([counts, position, settings, bookmarks, myNotes, reactions, reading]) => {
     const feed = buildFeed(counts, BSB_OMITTED_VERSES)
     const start = findIndex(feed, position)
     applyTheme(settings.theme)
@@ -45,9 +46,11 @@ Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadM
           <ConfirmProvider>
             <BookmarksProvider initial={bookmarks}>
               <MyNotesProvider initial={myNotes}>
-                <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
-                  <App feed={feed} initialIndex={start} />
-                </ReadingProvider>
+                <ReactionsProvider initial={reactions}>
+                  <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
+                    <App feed={feed} initialIndex={start} />
+                  </ReadingProvider>
+                </ReactionsProvider>
               </MyNotesProvider>
             </BookmarksProvider>
           </ConfirmProvider>

@@ -4,6 +4,7 @@ import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useConfirm } from './confirm'
 import { useMyNotes } from './myNotes'
+import { useReactions } from './reactions'
 import { formatVerse } from './refs'
 
 export type Bookmark = { key: string; added: number }
@@ -72,18 +73,19 @@ export function useBookmarkActions() {
   const bookmarks = useBookmarks()
   const confirm = useConfirm()
   const { notes } = useMyNotes()
+  const { reactions } = useReactions()
 
   const remove = useCallback(
     async (key: string) => {
       const [book, c, v] = key.split('.')
       const ok = await confirm({
         title: `Remove bookmark on ${formatVerse(book, Number(c), Number(v))}?`,
-        message: key in notes ? 'Your note on this verse is kept. You can find it again in the study notes.' : undefined,
+        message: keptMessage(key in notes, key in reactions),
         confirmLabel: 'Remove bookmark',
       })
       if (ok) bookmarks.remove(key)
     },
-    [bookmarks, confirm, notes],
+    [bookmarks, confirm, notes, reactions],
   )
 
   const toggle = useCallback(
@@ -92,4 +94,11 @@ export function useBookmarkActions() {
   )
 
   return { toggle, remove, isBookmarked: bookmarks.isBookmarked }
+}
+
+function keptMessage(note: boolean, reaction: boolean): string | undefined {
+  if (note && reaction) return 'Your note and reaction on this verse are kept. You can find the note again in the study notes.'
+  if (note) return 'Your note on this verse is kept. You can find it again in the study notes.'
+  if (reaction) return 'Your reaction on this verse is kept.'
+  return undefined
 }
