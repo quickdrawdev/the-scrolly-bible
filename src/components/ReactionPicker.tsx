@@ -43,13 +43,13 @@ export function ReactionPicker({ verse, onClose }: Props) {
               ref={i === 0 ? firstRef : undefined}
               type="button"
               className="reaction-choice"
+              aria-label={r.label}
               aria-pressed={r.id === current}
               onClick={() => pick(r.id)}
             >
               <span className="reaction-emoji" aria-hidden="true">
                 {r.emoji}
               </span>
-              <span className="reaction-label">{r.label}</span>
             </button>
           ))}
         </div>

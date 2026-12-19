@@ -6,20 +6,27 @@ import { Preferences } from '@capacitor/preferences'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useBookmarks } from './bookmarks'
 
-/** The reactions on offer. Ids are what's stored, so keep them stable. */
+/**
+ * The reactions on offer, in the picker's order: one row each of uplifted,
+ * steady and searching, and hard feelings. Ids are what's stored, so keep
+ * them stable. Labels are for screen readers and the Bookmarks filter.
+ */
 export const REACTIONS = [
+  // Uplifted
   { id: 'happy', emoji: '😊', label: 'Happy' },
   { id: 'loved', emoji: '🥰', label: 'Loved' },
   { id: 'grateful', emoji: '🙏', label: 'Grateful' },
+  { id: 'amazed', emoji: '😮', label: 'Amazed' },
+  // Steady and searching
   { id: 'calm', emoji: '😌', label: 'Calm' },
+  { id: 'strong', emoji: '💪', label: 'Strong' },
+  { id: 'confused', emoji: '😕', label: 'Confused' },
+  { id: 'convicted', emoji: '😔', label: 'Convicted' },
+  // Hard
   { id: 'sad', emoji: '😢', label: 'Sad' },
   { id: 'worried', emoji: '😟', label: 'Worried' },
-  { id: 'angry', emoji: '😠', label: 'Angry' },
-  { id: 'confused', emoji: '😕', label: 'Confused' },
-  { id: 'amazed', emoji: '😮', label: 'Amazed' },
   { id: 'afraid', emoji: '😨', label: 'Afraid' },
-  { id: 'lonely', emoji: '🥺', label: 'Lonely' },
-  { id: 'convicted', emoji: '😔', label: 'Convicted' },
+  { id: 'angry', emoji: '😠', label: 'Angry' },
 ] as const
 
 export type ReactionId = (typeof REACTIONS)[number]['id']

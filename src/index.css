@@ -302,7 +302,7 @@ button { font: inherit; color: inherit; }
   position: absolute;
   right: 0.75rem;
   bottom: calc(var(--safe-bottom) + 4.5rem);
-  width: min(21rem, calc(100vw - 1.5rem));
+  width: min(19rem, calc(100vw - 1.5rem));
   padding: 0.9rem 0.6rem 0.6rem;
   border-radius: 20px;
   background: var(--bg-raised);
@@ -315,12 +315,11 @@ button { font: inherit; color: inherit; }
 .reaction-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
 .reaction-choice {
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.55rem 0.1rem 0.5rem;
+  aspect-ratio: 1;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 16px;
   background: none;
   color: var(--fg);
   font: inherit;
@@ -329,8 +328,7 @@ button { font: inherit; color: inherit; }
 .reaction-choice:active { background: var(--faint); }
 .reaction-choice[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .reaction-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.reaction-emoji { font-size: 1.9rem; line-height: 1; }
-.reaction-label { font-size: 0.75rem; color: var(--muted); }
+.reaction-emoji { font-size: 2.1rem; line-height: 1; }
 .reaction-hint { margin: 0.5rem 0 0.1rem; text-align: center; font-size: 0.75rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .reaction-picker, .reaction-backdrop { animation: none; } }
 
