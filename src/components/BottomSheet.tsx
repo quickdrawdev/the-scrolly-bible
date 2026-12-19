@@ -1,3 +1,4 @@
+import { CloseIcon } from './icons'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 export type BottomSheetHandle = {
@@ -21,12 +22,19 @@ type Snap = 'half' | 'full' | 'closed'
 
 const HALF_RATIO = 0.14 // half-open sheet leaves the top 14% of the screen visible
 const ANIM_MS = 280
+// A flick down on the notes, while they're at the top, offers a Close button.
+const FLICK_MIN_PX = 50
+const FLICK_MAX_MS = 350
 const EASE = 'cubic-bezier(0.22, 0.9, 0.3, 1)'
 
 /**
  * Bottom sheet that opens to most of the screen (86%). Drag the header up for
  * full height or down to dismiss; tap the backdrop or press Escape to close.
  * The body scrolls on its own, so only the header is a drag handle.
+ *
+ * For one-handed use, a quick flick down on the body while it's scrolled to
+ * the top shows a Close button near the bottom of the screen. Tapping
+ * anywhere else hides it again, so a stray flick never closes the sheet.
  */
 export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -39,6 +47,9 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
   useLayoutEffect(() => {
     onClosedRef.current = onClosed
   })
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [offerClose, setOfferClose] = useState(false)
+  const flick = useRef<{ x: number; y: number; t: number } | null>(null)
   const drag = useRef<{ id: number; startY: number; baseY: number; lastY: number; lastT: number; velocity: number } | null>(null)
 
   const yFor = useCallback(
@@ -93,6 +104,25 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [close])
+
+  // Touch events rather than pointer events: the browser cancels pointer
+  // events once it decides a touch is a scroll, but touch events keep coming.
+  const onBodyTouchStart = (e: React.TouchEvent) => {
+    const typing = (e.target as HTMLElement).closest('textarea, input')
+    const atTop = (bodyRef.current?.scrollTop ?? 0) <= 0
+    const touch = e.touches[0]
+    flick.current = e.touches.length === 1 && atTop && !typing ? { x: touch.clientX, y: touch.clientY, t: e.timeStamp } : null
+  }
+
+  const onBodyTouchEnd = (e: React.TouchEvent) => {
+    const start = flick.current
+    flick.current = null
+    const touch = e.changedTouches[0]
+    if (!start || !touch) return
+    const dy = touch.clientY - start.y
+    const dx = Math.abs(touch.clientX - start.x)
+    if (dy >= FLICK_MIN_PX && dx < dy && e.timeStamp - start.t <= FLICK_MAX_MS) setOfferClose(true)
+  }
 
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button, a')) return
@@ -158,12 +188,26 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
         {/* At half height the bottom of the sheet is off-screen, so pad
             the body by that much to keep its end reachable. */}
         <div
+          ref={bodyRef}
           className="sheet-body"
+          onTouchStart={onBodyTouchStart}
+          onTouchEnd={onBodyTouchEnd}
           style={{ paddingBottom: `calc(var(--safe-bottom) + 2rem + ${snap === 'full' ? 0 : yFor('half')}px)` }}
         >
           {children}
         </div>
       </div>
+
+      {offerClose && snap !== 'closed' && (
+        <>
+          {/* Catches a tap anywhere else, which hides the button. */}
+          <div className="flick-close-away" onClick={() => setOfferClose(false)} aria-hidden="true" />
+          <button type="button" className="flick-close" onClick={close}>
+            <CloseIcon />
+            Close notes
+          </button>
+        </>
+      )}
     </div>
   )
 }

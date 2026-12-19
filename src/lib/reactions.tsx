@@ -16,6 +16,10 @@ export const REACTIONS = [
   { id: 'worried', emoji: '😟', label: 'Worried' },
   { id: 'angry', emoji: '😠', label: 'Angry' },
   { id: 'confused', emoji: '😕', label: 'Confused' },
+  { id: 'amazed', emoji: '😮', label: 'Amazed' },
+  { id: 'afraid', emoji: '😨', label: 'Afraid' },
+  { id: 'lonely', emoji: '🥺', label: 'Lonely' },
+  { id: 'convicted', emoji: '😔', label: 'Convicted' },
 ] as const
 
 export type ReactionId = (typeof REACTIONS)[number]['id']
