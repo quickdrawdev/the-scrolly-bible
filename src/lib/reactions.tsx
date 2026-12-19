@@ -9,23 +9,25 @@ import { useBookmarks } from './bookmarks'
 /**
  * The reactions on offer, in the picker's order: one row each of uplifted,
  * steady and searching, and hard feelings. Ids are what's stored, so keep
- * them stable. Labels are for screen readers and the Bookmarks filter.
+ * them stable (some labels have changed since: happy is Joyful, calm is
+ * Peaceful, strong is Strengthened). Labels are for screen readers and the
+ * Bookmarks filter.
  */
 export const REACTIONS = [
   // Uplifted
-  { id: 'happy', emoji: '😊', label: 'Happy' },
+  { id: 'happy', emoji: '😊', label: 'Joyful' },
   { id: 'loved', emoji: '🥰', label: 'Loved' },
   { id: 'grateful', emoji: '🙏', label: 'Grateful' },
-  { id: 'amazed', emoji: '😮', label: 'Amazed' },
+  { id: 'praise', emoji: '🙌', label: 'Praise' },
   // Steady and searching
-  { id: 'calm', emoji: '😌', label: 'Calm' },
-  { id: 'strong', emoji: '💪', label: 'Strong' },
-  { id: 'confused', emoji: '😕', label: 'Confused' },
-  { id: 'convicted', emoji: '😔', label: 'Convicted' },
+  { id: 'amazed', emoji: '😮', label: 'Amazed' },
+  { id: 'calm', emoji: '😌', label: 'Peaceful' },
+  { id: 'strong', emoji: '💪', label: 'Strengthened' },
+  { id: 'questioning', emoji: '🤔', label: 'Questioning' },
   // Hard
+  { id: 'convicted', emoji: '😔', label: 'Convicted' },
   { id: 'sad', emoji: '😢', label: 'Sad' },
-  { id: 'worried', emoji: '😟', label: 'Worried' },
-  { id: 'afraid', emoji: '😨', label: 'Afraid' },
+  { id: 'anxious', emoji: '😰', label: 'Anxious' },
   { id: 'angry', emoji: '😠', label: 'Angry' },
 ] as const
 
@@ -38,13 +40,21 @@ export const reactionById = (id: string | undefined) => (id ? BY_ID.get(id) : un
 
 const KEY = 'reactions'
 
+/** Reactions that were merged into another, so saved ones carry over. */
+const RENAMED: Record<string, ReactionId> = { worried: 'anxious', afraid: 'anxious', confused: 'questioning' }
+
 export async function loadReactions(): Promise<Reactions> {
   const raw = (await Preferences.get({ key: KEY })).value
   try {
     const all = raw ? JSON.parse(raw) : {}
     if (!all || typeof all !== 'object') return {}
-    // Drop any reaction this version doesn't know.
-    return Object.fromEntries(Object.entries(all as Reactions).filter(([, r]) => BY_ID.has(r?.id)))
+    const out: Reactions = {}
+    for (const [key, r] of Object.entries(all as Record<string, { id: string; at: number }>)) {
+      const id = RENAMED[r?.id] ?? r?.id
+      // Drop any reaction this version doesn't know.
+      if (BY_ID.has(id)) out[key] = { id: id as ReactionId, at: r.at }
+    }
+    return out
   } catch {
     return {}
   }
