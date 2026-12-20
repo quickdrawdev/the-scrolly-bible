@@ -20,13 +20,15 @@ type Props = {
   onVerseActions: (book: string, c: number, v: number) => void
   /** The reaction button: how the verse made you feel. */
   onReact: (book: string, c: number, v: number) => void
+  /** The pencil button: your own note on the verse. */
+  onWriteNote: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions, onReact }: Props) {
+export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions, onReact, onWriteNote }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
   return (
-    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} onReact={onReact} />
+    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} onReact={onReact} onWriteNote={onWriteNote} />
   )
 }
 
@@ -89,9 +91,10 @@ type VerseCardProps = {
   onOpenNotes: Props['onOpenNotes']
   onVerseActions: Props['onVerseActions']
   onReact: Props['onReact']
+  onWriteNote: Props['onWriteNote']
 }
 
-function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact }: VerseCardProps) {
+function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNote }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -164,7 +167,16 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact }: VerseCa
       <button type="button" className="note-badge" onClick={openNotes} tabIndex={-1} aria-hidden="true">
         <NotesIcon size={22} />
         {noteCount > 0 && <span>{noteCount}</span>}
-        {hasMyNote && <PencilIcon size={16} />}
+      </button>
+
+      <button
+        type="button"
+        className={`card-write${hasMyNote ? ' on' : ''}`}
+        onClick={() => onWriteNote(book, c, v)}
+        aria-label={hasMyNote ? `Your note on ${reference}` : `Write a note on ${reference}`}
+      >
+        <PencilIcon size={24} />
+        {hasMyNote && <span className="card-write-dot" aria-hidden="true" />}
       </button>
 
       <button

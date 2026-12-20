@@ -15,6 +15,7 @@ import { SnapPager } from './components/SnapPager'
 import { TopBar } from './components/TopBar'
 import { VerseActions, type VerseRef } from './components/VerseActions'
 import { ReactionPicker } from './components/ReactionPicker'
+import { NoteEditor } from './components/NoteEditor'
 import { loadBsb, loadItems } from './lib/data'
 import { findIndex, itemKey, type Feed } from './lib/feed'
 import { tick } from './lib/haptics'
@@ -42,13 +43,15 @@ export default function App({ feed, initialIndex }: Props) {
   const [sheetViews, setSheetViews] = useState<SheetView[] | null>(null)
   const [actionsFor, setActionsFor] = useState<VerseRef | null>(null)
   const [reactFor, setReactFor] = useState<VerseRef | null>(null)
+  const [noteFor, setNoteFor] = useState<VerseRef | null>(null)
+  const noteBack = useRef<(() => void) | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const settledOnce = useRef(false)
   const sheetRef = useRef<BottomSheetHandle>(null)
 
   const panel = panels[panels.length - 1] ?? null
-  const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null || reactFor !== null
+  const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null || reactFor !== null || noteFor !== null
   const here = feed.items[index]
   const reading = useReading()
   useReminderSync()
@@ -70,7 +73,8 @@ export default function App({ feed, initialIndex }: Props) {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const listener = NativeApp.addListener('backButton', () => {
-      if (reactFor) setReactFor(null)
+      if (noteFor) noteBack.current?.()
+      else if (reactFor) setReactFor(null)
       else if (actionsFor) setActionsFor(null)
       else if (sheetViews && sheetViews.length > 1) setSheetViews(sheetViews.slice(0, -1))
       else if (sheetViews) closeSheet()
@@ -79,7 +83,7 @@ export default function App({ feed, initialIndex }: Props) {
       else void NativeApp.exitApp()
     })
     return () => void listener.then((l) => l.remove())
-  }, [reactFor, actionsFor, sheetViews, introBook, panels, closeSheet])
+  }, [noteFor, reactFor, actionsFor, sheetViews, introBook, panels, closeSheet])
 
   const onSettle = useCallback(
     (i: number) => {
@@ -159,6 +163,8 @@ export default function App({ feed, initialIndex }: Props) {
 
   const openReactions = useCallback((book: string, c: number, v: number) => setReactFor({ book, c, v }), [])
   const closeReactions = useCallback(() => setReactFor(null), [])
+  const openNoteEditor = useCallback((book: string, c: number, v: number) => setNoteFor({ book, c, v }), [])
+  const closeNoteEditor = useCallback(() => setNoteFor(null), [])
 
   const openVerseActions = useCallback(
     (book: string, c: number, v: number) => {
@@ -219,6 +225,7 @@ export default function App({ feed, initialIndex }: Props) {
             onOpenNotes={openNotes}
             onVerseActions={openVerseActions}
             onReact={openReactions}
+            onWriteNote={openNoteEditor}
           />
         )}
       />
@@ -294,6 +301,8 @@ export default function App({ feed, initialIndex }: Props) {
       )}
 
       {reactFor && <ReactionPicker verse={reactFor} onClose={closeReactions} />}
+
+      {noteFor && <NoteEditor verse={noteFor} onClose={closeNoteEditor} onSaved={showToast} backRef={noteBack} />}
 
       <div className="sr-only" aria-live="polite">
         {announcement}
