@@ -86,6 +86,8 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFo
   const reading = useReading()
   const bible = reading.bibleStats()
   const [showAll, setShowAll] = useState(false)
+  // Press and hold a Pinned or Recent row to remove it.
+  const [removing, setRemoving] = useState<{ key: string; pinId: string | null } | null>(null)
   const { pins } = reading
   const pinned = new Set(pins.map((p) => chapterOf(p.key)))
   const canPin = pins.length < MAX_PINS
@@ -116,7 +118,7 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFo
               const stats = reading.bookStats(book)
               return (
                 <li key={p.id} className="picker-recent-item">
-                  <button type="button" className="picker-recent-row pinned" onClick={() => onOpenPin(p)}>
+                  <PlaceRow pinned onChoose={() => onOpenPin(p)} onHold={() => setRemoving({ key: p.key, pinId: p.id })}>
                     <span className="picker-recent-ref">{labelFor(p.key)}</span>
                     <span className="picker-pin-progress">
                       {BOOK_BY_ID.get(book)?.name}, {stats.read ? `${percentRead(stats)} read` : 'not started'}
@@ -124,7 +126,7 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFo
                     <time className="picker-recent-time" dateTime={new Date(p.at).toISOString()}>
                       {visitedAt(p.at)}
                     </time>
-                  </button>
+                  </PlaceRow>
                   <button
                     type="button"
                     className="icon-button picker-pin on"
@@ -146,12 +148,12 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFo
           <ul className="picker-recent">
             {recent.map((r) => (
               <li key={r.key} className="picker-recent-item">
-                <button type="button" className="picker-recent-row" onClick={() => onJump(r.key)}>
+                <PlaceRow onChoose={() => onJump(r.key)} onHold={() => setRemoving({ key: r.key, pinId: null })}>
                   <span className="picker-recent-ref">{labelFor(r.key)}</span>
                   <time className="picker-recent-time" dateTime={new Date(r.at).toISOString()}>
                     {visitedAt(r.at)}
                   </time>
-                </button>
+                </PlaceRow>
                 {canPin && (
                   <button
                     type="button"
@@ -174,7 +176,42 @@ function ProgressSummary({ awayFromPlace, onContinue, onJump, onOpenPin, labelFo
           )}
         </>
       )}
+      {(pins.length > 0 || recent.length > 0) && <p className="picker-pin-hint">Press and hold a place to remove it.</p>}
+      {removing && (
+        <ActionSheet
+          title={labelFor(removing.key)}
+          message={removing.pinId ? 'Removes it from Pinned and Recent.' : undefined}
+          actions={[
+            {
+              label: removing.pinId ? 'Remove from Pinned' : 'Remove from Recent',
+              danger: true,
+              onSelect: () => {
+                if (removing.pinId) reading.unpin(removing.pinId)
+                reading.removeRecent(removing.key)
+              },
+            },
+          ]}
+          onClose={() => setRemoving(null)}
+        />
+      )}
     </section>
+  )
+}
+
+type PlaceRowProps = { pinned?: boolean; onChoose: () => void; onHold: () => void; children: ReactNode }
+
+/** A Pinned or Recent row: tap to open, press and hold to remove. */
+function PlaceRow({ pinned, onChoose, onHold, children }: PlaceRowProps) {
+  const longPress = useLongPress(onHold)
+  return (
+    <button
+      type="button"
+      className={`picker-recent-row${pinned ? ' pinned' : ''}`}
+      onClick={() => !longPress.consumeClick() && onChoose()}
+      {...longPress.handlers}
+    >
+      {children}
+    </button>
   )
 }
 

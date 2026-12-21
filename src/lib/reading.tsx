@@ -116,6 +116,8 @@ type ReadingContextValue = PlaceState & {
   /** Pin a recent place, keeping its time. */
   pin: (key: string, at: number) => void
   unpin: (id: string) => void
+  /** Drop a chapter from the recent list. */
+  removeRecent: (key: string) => void
   follow: (id: string | null) => void
 }
 
@@ -177,6 +179,10 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
   const unpin = useCallback(
     (id: string) =>
       setState((s) => ({ ...s, pins: (s.pins ?? []).filter((p) => p.id !== id), following: s.following === id ? null : s.following })),
+    [],
+  )
+  const removeRecent = useCallback(
+    (key: string) => setState((s) => ({ ...s, recent: s.recent.filter((r) => chapterOf(r.key) !== chapterOf(key)) })),
     [],
   )
   /** Start following a pin (just opened it), or stop following (jumped elsewhere). */
@@ -295,10 +301,11 @@ export function ReadingProvider({ counts, initial, startKey, children }: Provide
       readVersion,
       pin,
       unpin,
+      removeRecent,
       follow,
     }
     // readVersion makes the stats functions fresh after each change.
-  }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion, pin, unpin, follow])
+  }, [state, arrive, startTangent, readFrom, markRead, setRead, resetProgress, isRead, countRange, slots, readVersion, pin, unpin, removeRecent, follow])
 
   return <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>
 }

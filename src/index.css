@@ -1271,7 +1271,7 @@ button { font: inherit; color: inherit; }
 }
 .picker-hint { margin: 1.25rem 0 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
 /* Press and hold on tiles shouldn't select their text. */
-.picker-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.picker-tile, .picker-recent-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ---- Settings: Your data -------------------------------------------------- */
 
