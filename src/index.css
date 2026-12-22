@@ -227,6 +227,8 @@ button { font: inherit; color: inherit; }
 }
 .chapter-progress span.done { background: var(--muted); }
 .chapter-progress span.current { background: var(--accent); }
+/* Where you were reading, shown while the Back to pill is up. Red-letter red. */
+.chapter-progress span.spot { background: var(--red); }
 
 .red-letter { color: var(--red); }
 

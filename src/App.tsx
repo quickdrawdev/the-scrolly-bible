@@ -33,6 +33,8 @@ type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
 type Props = { feed: Feed; initialIndex: number }
 
 const READ_AFTER_MS = 2000
+/** How many cards back the Back to pill still shows. */
+const MAX_BEHIND = 10
 
 export default function App({ feed, initialIndex }: Props) {
   const { settings } = useSettings()
@@ -46,9 +48,10 @@ export default function App({ feed, initialIndex }: Props) {
   const [toast, setToast] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const settledOnce = useRef(false)
-  // The furthest card reached since the last jump, for the Jump back arrow
-  // after swiping back to look at an earlier verse.
-  const [furthest, setFurthest] = useState(initialIndex)
+  // The furthest verse read (on screen for 2 seconds) since the last jump, so
+  // the Back to pill can return you there after you look back a little.
+  // Verses skimmed past quickly don't count. -1 until one is read.
+  const [furthest, setFurthest] = useState(-1)
   const sheetRef = useRef<BottomSheetHandle>(null)
 
   const panel = panels[panels.length - 1] ?? null
@@ -59,8 +62,9 @@ export default function App({ feed, initialIndex }: Props) {
   const { arrive, startTangent, readFrom, markRead, follow } = reading
   const placeIndex = findIndex(feed, reading.place)
   const onTangent = reading.tangent && placeIndex !== index
-  // Swiped back from the furthest card: offer a jump straight back to it.
-  const behind = furthest > index && furthest < feed.items.length
+  // A little behind where you were reading: offer a jump straight back. Much
+  // further back, you're browsing on purpose, and Books has Recent for that.
+  const behind = furthest > index && furthest - index <= MAX_BEHIND
 
   const closeSheet = useCallback(() => sheetRef.current?.close(), [])
   const openPanel = (name: PanelName) => setPanels((p) => [...p, name])
@@ -91,7 +95,6 @@ export default function App({ feed, initialIndex }: Props) {
     (i: number) => {
       void setPosition(itemKey(feed.items[i]))
       arrive(itemKey(feed.items[i]))
-      setFurthest((f) => Math.max(f, i))
       if (settings.haptics) void tick(settings.hapticStrength)
       // Screen readers hear each new card. Skip the first one on launch.
       if (settledOnce.current) void describeItem(feed.items[i]).then(setAnnouncement)
@@ -104,7 +107,7 @@ export default function App({ feed, initialIndex }: Props) {
   useEffect(() => {
     document.documentElement.classList.toggle('on-tangent', onTangent)
   }, [onTangent])
-  // And for the Jump ahead arrow.
+  // And for the Back to pill.
   useEffect(() => {
     document.documentElement.classList.toggle('behind', behind)
   }, [behind])
@@ -112,9 +115,12 @@ export default function App({ feed, initialIndex }: Props) {
   // A verse counts as read once it has been on screen for 2 seconds.
   useEffect(() => {
     if (here.kind !== 'verse') return
-    const t = window.setTimeout(() => markRead(here.book, here.c, here.v), READ_AFTER_MS)
+    const t = window.setTimeout(() => {
+      markRead(here.book, here.c, here.v)
+      setFurthest((f) => Math.max(f, index))
+    }, READ_AFTER_MS)
     return () => window.clearTimeout(t)
-  }, [here, markRead])
+  }, [here, index, markRead])
 
   /**
    * Jump the feed to a "JHN.3.16" key and close whatever is open. Jumping
@@ -129,7 +135,7 @@ export default function App({ feed, initialIndex }: Props) {
       setIntroBook(null)
       setPanels([])
       setIndex(target)
-      setFurthest(target)
+      setFurthest(-1)
     },
     [feed, placeIndex, startTangent, follow, closeSheet],
   )
@@ -146,7 +152,7 @@ export default function App({ feed, initialIndex }: Props) {
     closeSheet()
     setPanels([])
     setIndex(placeIndex)
-    setFurthest(placeIndex)
+    setFurthest(-1)
   }
 
   const jumpAhead = () => setIndex(furthest)
@@ -230,7 +236,13 @@ export default function App({ feed, initialIndex }: Props) {
       />
 
       {here.kind !== 'book' && !sheetViews && (
-        <ChapterProgress book={here.book} c={here.c} v={here.kind === 'verse' ? here.v : 0} isRead={reading.isRead} />
+        <ChapterProgress
+          book={here.book}
+          c={here.c}
+          v={here.kind === 'verse' ? here.v : 0}
+          spot={behind ? spotIn(feed.items[furthest], here) : 0}
+          isRead={reading.isRead}
+        />
       )}
 
       {!overlayOpen && (
@@ -258,10 +270,10 @@ export default function App({ feed, initialIndex }: Props) {
           type="button"
           className="jump-ahead"
           onClick={jumpAhead}
-          aria-label={`Jump ahead to where you were, ${labelFor(feed.items[furthest])}`}
+          aria-label={`Back to where you were reading, ${labelFor(feed.items[furthest])}`}
         >
           <JumpDownIcon />
-          {shortLabel(feed.items[furthest], here)}
+          Back to {shortLabel(feed.items[furthest], here)}
         </button>
       )}
 
@@ -344,4 +356,9 @@ function shortLabel(target: FeedItem, here: FeedItem): string {
   if (target.kind === 'verse') return `${target.c}:${target.v}`
   if (target.kind === 'chapter') return `Chapter ${target.c}`
   return labelFor(target)
+}
+
+/** The verse number of your spot when it is in the chapter on screen, else 0. */
+function spotIn(spot: FeedItem, here: FeedItem): number {
+  return spot.kind === 'verse' && here.kind !== 'book' && spot.book === here.book && spot.c === here.c ? spot.v : 0
 }
