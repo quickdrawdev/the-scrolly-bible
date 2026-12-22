@@ -183,8 +183,9 @@ button { font: inherit; color: inherit; }
   position: absolute;
   /* Lined up with the top bar buttons. */
   top: calc(var(--safe-top) + 0.4rem + 13px);
-  left: 6rem;
-  right: 6rem; /* clear of the buttons on both sides, so it stays centered */
+  /* Between the Books button on the left and Share and Bookmark on the right. */
+  left: 3.4rem;
+  right: calc(0.4rem + 132px);
   margin: 0;
   text-align: center;
   white-space: nowrap;
@@ -199,6 +200,12 @@ button { font: inherit; color: inherit; }
   color: var(--muted);
 }
 .card-bookmark.on { color: var(--accent); }
+.card-share {
+  position: absolute;
+  top: calc(var(--safe-top) + 0.4rem);
+  right: calc(0.4rem + 88px);
+  color: var(--muted);
+}
 
 /* One segment per verse down the left edge, stepping with each swipe. */
 .chapter-progress {
@@ -773,8 +780,37 @@ button { font: inherit; color: inherit; }
 .back-chip-label { overflow: hidden; text-overflow: ellipsis; }
 .back-chip-alt { flex: none; }
 
-/* Room for the Return pill under the verse. */
+/* Room for the Return pill (and the Jump ahead arrow) under the verse. */
 .on-tangent .card { padding-bottom: calc(var(--safe-bottom) + 7.75rem); }
+.behind .card { padding-bottom: calc(var(--safe-bottom) + 8.75rem); }
+.on-tangent.behind .card { padding-bottom: calc(var(--safe-bottom) + 11.75rem); }
+
+/* Jump ahead to the furthest verse after swiping back to an earlier one. */
+.jump-ahead {
+  position: fixed;
+  z-index: 5;
+  /* Centered, with clear space above the notes button. */
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 5.5rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem 0 0.85rem;
+  border: 1px solid var(--faint);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  color: var(--accent);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jump-ahead:active { background: var(--faint); }
+.jump-ahead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Above the Return pill when both show. */
+.on-tangent .jump-ahead { bottom: calc(var(--safe-bottom) + 8.5rem); }
 .back-chip-close { padding: 0 0.85rem 0 0.4rem; color: var(--muted); }
 
 /* ---- Top bar and menu ----------------------------------------------------- */

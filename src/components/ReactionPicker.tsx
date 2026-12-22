@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { REACTIONS, useReactions, type ReactionId } from '../lib/reactions'
 import { formatVerse } from '../lib/refs'
-import type { VerseRef } from './VerseActions'
+import type { VerseRef } from '../lib/refs'
 
 type Props = {
   verse: VerseRef

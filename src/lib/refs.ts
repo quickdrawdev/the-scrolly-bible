@@ -2,6 +2,8 @@
 
 import { BOOK_BY_ID } from './books'
 
+export type VerseRef = { book: string; c: number; v: number }
+
 /** "Psalms" reads as "Psalm" in a single reference: "Psalm 23:1". */
 export const refName = (bookId: string) => {
   const name = BOOK_BY_ID.get(bookId)?.name ?? bookId

@@ -7,8 +7,7 @@ import { formatVerse } from '../lib/refs'
 import { useMyNotes } from '../lib/myNotes'
 import { useSettings } from '../lib/settings'
 import { useFit } from '../lib/useFit'
-import { useLongPress } from '../lib/useLongPress'
-import { BookmarkIcon, NotesIcon, PencilIcon, ReactIcon } from './icons'
+import { BookmarkIcon, NotesIcon, PencilIcon, ReactIcon, ShareIcon } from './icons'
 import { reactionById, useReactions } from '../lib/reactions'
 import { VerseText } from './VerseText'
 
@@ -16,19 +15,19 @@ type Props = {
   item: FeedItem
   onReadIntro: (book: string) => void
   onOpenNotes: (book: string, c: number, v: number) => void
-  /** Press and hold on a verse: bookmark, copy, share. */
-  onVerseActions: (book: string, c: number, v: number) => void
+  /** The share button: the system share sheet with the verse and its reference. */
+  onShare: (book: string, c: number, v: number) => void
   /** The reaction button: how the verse made you feel. */
   onReact: (book: string, c: number, v: number) => void
   /** The pencil button: your own note on the verse. */
   onWriteNote: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro, onOpenNotes, onVerseActions, onReact, onWriteNote }: Props) {
+export function FeedCard({ item, onReadIntro, onOpenNotes, onShare, onReact, onWriteNote }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
   return (
-    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onVerseActions={onVerseActions} onReact={onReact} onWriteNote={onWriteNote} />
+    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onShare={onShare} onReact={onReact} onWriteNote={onWriteNote} />
   )
 }
 
@@ -89,12 +88,12 @@ type VerseCardProps = {
   c: number
   v: number
   onOpenNotes: Props['onOpenNotes']
-  onVerseActions: Props['onVerseActions']
+  onShare: Props['onShare']
   onReact: Props['onReact']
   onWriteNote: Props['onWriteNote']
 }
 
-function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNote }: VerseCardProps) {
+function VerseCard({ book, c, v, onOpenNotes, onShare, onReact, onWriteNote }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -110,10 +109,7 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNo
   const marked = bookmarks.isBookmarked(key)
   const hasMyNote = key in useMyNotes().notes
   const reaction = reactionById(useReactions().reactions[key]?.id)
-  const longPress = useLongPress(() => onVerseActions(book, c, v))
-  const openNotes = () => {
-    if (!longPress.consumeClick()) onOpenNotes(book, c, v)
-  }
+  const openNotes = () => onOpenNotes(book, c, v)
   const noteLabel = [
     noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}` : 'No study notes',
     hasMyNote ? 'your note' : '',
@@ -130,6 +126,10 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNo
     <section ref={cardRef} className="card verse-card" aria-label={reference}>
       <p className="ref verse-ref">{reference}</p>
 
+      <button type="button" className="icon-button card-share" onClick={() => onShare(book, c, v)} aria-label={`Share ${reference}`}>
+        <ShareIcon />
+      </button>
+
       <button
         type="button"
         className={`icon-button card-bookmark${marked ? ' on' : ''}`}
@@ -143,7 +143,7 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNo
       {/* The whole verse is a button that opens the study notes. Screen
           readers read its text, with the reference before and the note count
           after (visually hidden). */}
-      <button ref={bodyRef} type="button" className="verse-body" onClick={openNotes} {...longPress.handlers}>
+      <button ref={bodyRef} type="button" className="verse-body" onClick={openNotes}>
         <span className="sr-only">{reference}. </span>
         {headings.map((h) => (
           <span className="section-heading" key={h}>
@@ -156,12 +156,6 @@ function VerseCard({ book, c, v, onOpenNotes, onVerseActions, onReact, onWriteNo
           </span>
         )}
         <span className="sr-only"> ({noteLabel})</span>
-      </button>
-
-      {/* Press and hold is hard with a screen reader, so offer the same
-          actions as a separate button that only screen readers find. */}
-      <button type="button" className="sr-only" onClick={() => onVerseActions(book, c, v)}>
-        Bookmark, copy or share {reference}
       </button>
 
       <button type="button" className="note-badge" onClick={openNotes} tabIndex={-1} aria-hidden="true">

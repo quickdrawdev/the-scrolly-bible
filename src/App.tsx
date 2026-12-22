@@ -7,20 +7,19 @@ import { BookmarksPanel } from './components/BookmarksPanel'
 import { BookPicker } from './components/BookPicker'
 import { ChapterProgress } from './components/ChapterProgress'
 import { FeedCard } from './components/FeedCard'
-import { BackIcon } from './components/icons'
+import { BackIcon, JumpDownIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
 import { NotesSheet, type SheetView } from './components/NotesSheet'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SnapPager } from './components/SnapPager'
 import { TopBar } from './components/TopBar'
-import { VerseActions, type VerseRef } from './components/VerseActions'
 import { ReactionPicker } from './components/ReactionPicker'
 import { NoteEditor } from './components/NoteEditor'
 import { loadBsb, loadItems } from './lib/data'
 import { findIndex, itemKey, type Feed } from './lib/feed'
 import { tick } from './lib/haptics'
 import { BOOK_BY_ID } from './lib/books'
-import { formatVerse, refName } from './lib/refs'
+import { formatVerse, refName, type VerseRef } from './lib/refs'
 import { useReminderSync } from './lib/useReminderSync'
 import { useReading } from './lib/reading'
 import { useSettings } from './lib/settings'
@@ -41,23 +40,27 @@ export default function App({ feed, initialIndex }: Props) {
   const [panels, setPanels] = useState<PanelName[]>([])
   const [introBook, setIntroBook] = useState<string | null>(null)
   const [sheetViews, setSheetViews] = useState<SheetView[] | null>(null)
-  const [actionsFor, setActionsFor] = useState<VerseRef | null>(null)
   const [reactFor, setReactFor] = useState<VerseRef | null>(null)
   const [noteFor, setNoteFor] = useState<VerseRef | null>(null)
   const noteBack = useRef<(() => void) | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const settledOnce = useRef(false)
+  // The furthest card reached since the last jump, for the Jump back arrow
+  // after swiping back to look at an earlier verse.
+  const [furthest, setFurthest] = useState(initialIndex)
   const sheetRef = useRef<BottomSheetHandle>(null)
 
   const panel = panels[panels.length - 1] ?? null
-  const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || actionsFor !== null || reactFor !== null || noteFor !== null
+  const overlayOpen = panel !== null || introBook !== null || sheetViews !== null || reactFor !== null || noteFor !== null
   const here = feed.items[index]
   const reading = useReading()
   useReminderSync()
   const { arrive, startTangent, readFrom, markRead, follow } = reading
   const placeIndex = findIndex(feed, reading.place)
   const onTangent = reading.tangent && placeIndex !== index
+  // Swiped back from the furthest card: offer a jump straight back to it.
+  const behind = furthest > index && furthest < feed.items.length
 
   const closeSheet = useCallback(() => sheetRef.current?.close(), [])
   const openPanel = (name: PanelName) => setPanels((p) => [...p, name])
@@ -75,7 +78,6 @@ export default function App({ feed, initialIndex }: Props) {
     const listener = NativeApp.addListener('backButton', () => {
       if (noteFor) noteBack.current?.()
       else if (reactFor) setReactFor(null)
-      else if (actionsFor) setActionsFor(null)
       else if (sheetViews && sheetViews.length > 1) setSheetViews(sheetViews.slice(0, -1))
       else if (sheetViews) closeSheet()
       else if (introBook) setIntroBook(null)
@@ -83,12 +85,13 @@ export default function App({ feed, initialIndex }: Props) {
       else void NativeApp.exitApp()
     })
     return () => void listener.then((l) => l.remove())
-  }, [noteFor, reactFor, actionsFor, sheetViews, introBook, panels, closeSheet])
+  }, [noteFor, reactFor, sheetViews, introBook, panels, closeSheet])
 
   const onSettle = useCallback(
     (i: number) => {
       void setPosition(itemKey(feed.items[i]))
       arrive(itemKey(feed.items[i]))
+      setFurthest((f) => Math.max(f, i))
       if (settings.haptics) void tick(settings.hapticStrength)
       // Screen readers hear each new card. Skip the first one on launch.
       if (settledOnce.current) void describeItem(feed.items[i]).then(setAnnouncement)
@@ -101,6 +104,10 @@ export default function App({ feed, initialIndex }: Props) {
   useEffect(() => {
     document.documentElement.classList.toggle('on-tangent', onTangent)
   }, [onTangent])
+  // And for the Jump ahead arrow.
+  useEffect(() => {
+    document.documentElement.classList.toggle('behind', behind)
+  }, [behind])
 
   // A verse counts as read once it has been on screen for 2 seconds.
   useEffect(() => {
@@ -122,6 +129,7 @@ export default function App({ feed, initialIndex }: Props) {
       setIntroBook(null)
       setPanels([])
       setIndex(target)
+      setFurthest(target)
     },
     [feed, placeIndex, startTangent, follow, closeSheet],
   )
@@ -138,7 +146,10 @@ export default function App({ feed, initialIndex }: Props) {
     closeSheet()
     setPanels([])
     setIndex(placeIndex)
+    setFurthest(placeIndex)
   }
+
+  const jumpAhead = () => setIndex(furthest)
 
   /** A link to another note, article or book intro (data-item in note HTML). */
   const openItem = useCallback(
@@ -166,21 +177,9 @@ export default function App({ feed, initialIndex }: Props) {
   const openNoteEditor = useCallback((book: string, c: number, v: number) => setNoteFor({ book, c, v }), [])
   const closeNoteEditor = useCallback(() => setNoteFor(null), [])
 
-  const openVerseActions = useCallback(
-    (book: string, c: number, v: number) => {
-      if (settings.haptics) void tick('medium')
-      setActionsFor({ book, c, v })
-    },
-    [settings.haptics],
-  )
-
   const verseText = async ({ book, c, v }: VerseRef) => {
     const text = (await loadBsb(book)).chapters[c - 1]?.[v - 1] ?? ''
     return verseWithReference(text, formatVerse(book, c, v))
-  }
-
-  const copyVerse = async (verse: VerseRef) => {
-    showToast((await copyText(await verseText(verse))) ? 'Copied' : 'Could not copy')
   }
 
   const shareVerse = async (verse: VerseRef) => {
@@ -223,7 +222,7 @@ export default function App({ feed, initialIndex }: Props) {
             item={feed.items[i]}
             onReadIntro={setIntroBook}
             onOpenNotes={openNotes}
-            onVerseActions={openVerseActions}
+            onShare={(book, c, v) => void shareVerse({ book, c, v })}
             onReact={openReactions}
             onWriteNote={openNoteEditor}
           />
@@ -252,6 +251,18 @@ export default function App({ feed, initialIndex }: Props) {
             Read from here
           </button>
         </div>
+      )}
+
+      {behind && !overlayOpen && (
+        <button
+          type="button"
+          className="jump-ahead"
+          onClick={jumpAhead}
+          aria-label={`Jump ahead to where you were, ${labelFor(feed.items[furthest])}`}
+        >
+          <JumpDownIcon />
+          {shortLabel(feed.items[furthest], here)}
+        </button>
       )}
 
       {panel === 'picker' && (
@@ -290,16 +301,6 @@ export default function App({ feed, initialIndex }: Props) {
         />
       )}
 
-      {actionsFor && (
-        <VerseActions
-          verse={actionsFor}
-          onClose={() => setActionsFor(null)}
-          onCopy={() => void copyVerse(actionsFor)}
-          onShare={() => void shareVerse(actionsFor)}
-          onNotes={() => openNotes(actionsFor.book, actionsFor.c, actionsFor.v)}
-        />
-      )}
-
       {reactFor && <ReactionPicker verse={reactFor} onClose={closeReactions} />}
 
       {noteFor && <NoteEditor verse={noteFor} onClose={closeNoteEditor} onSaved={showToast} backRef={noteBack} />}
@@ -335,4 +336,12 @@ function labelFor(item: FeedItem): string {
   if (item.kind === 'verse') return formatVerse(item.book, item.c, item.v)
   if (item.kind === 'chapter') return `${refName(item.book)} ${item.c}`
   return BOOK_BY_ID.get(item.book)?.name ?? item.book
+}
+
+/** The jump arrow's label: "3:20" within the same book, else "John 3:20". */
+function shortLabel(target: FeedItem, here: FeedItem): string {
+  if (target.book !== here.book) return labelFor(target)
+  if (target.kind === 'verse') return `${target.c}:${target.v}`
+  if (target.kind === 'chapter') return `Chapter ${target.c}`
+  return labelFor(target)
 }

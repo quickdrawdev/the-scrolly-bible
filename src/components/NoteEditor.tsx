@@ -4,7 +4,7 @@ import { useBsb } from '../lib/data'
 import { useMyNotes } from '../lib/myNotes'
 import { formatVerse } from '../lib/refs'
 import { CloseIcon } from './icons'
-import type { VerseRef } from './VerseActions'
+import type { VerseRef } from '../lib/refs'
 import { VerseText } from './VerseText'
 
 type Props = {

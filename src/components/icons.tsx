@@ -42,8 +42,8 @@ export const CopyIcon = () => (
   </svg>
 )
 
-export const ShareIcon = () => (
-  <svg {...base}>
+export const ShareIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
     <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12" {...stroke} />
   </svg>
 )
@@ -93,5 +93,12 @@ export const PinIcon = ({ filled = false, size = 20 }: { filled?: boolean; size?
   <svg {...base} width={size} height={size}>
     <path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11V12.5L10 9z" {...stroke} fill={filled ? 'currentColor' : 'none'} />
     <path d="M12 14v6.5" {...stroke} />
+  </svg>
+)
+
+/** A down arrow: jump ahead to where you were. */
+export const JumpDownIcon = ({ size = 16 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <path d="M12 4.5v15M6 13.5l6 6 6-6" {...stroke} />
   </svg>
 )
