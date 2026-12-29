@@ -292,16 +292,31 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--faint);
   border-radius: 999px;
 }
-/* The last verse of a passage whose note you haven't read: the button lifts as
-   the card lands, then every 10 seconds while you stay. The delay is the time
-   the card takes to slide in (SNAP_MS in SnapPager). */
-.lifting .note-pill { animation: note-lift 10s cubic-bezier(0.3, 0.7, 0.3, 1) 200ms infinite; }
-@keyframes note-lift {
-  0%, 6.4%, 11%, 100% { transform: none; }
-  3.2% { transform: translateY(-7px); }
-  8.4% { transform: translateY(-2.5px); }
+/* The last verse of a passage whose note you haven't read: faint rings drift
+   out from the button, a new one every 3 seconds, for as long as you stay.
+   Each fades in and out slowly, so nothing pops while you're reading. */
+.note-pill { position: relative; }
+.rippling .note-pill::before,
+.rippling .note-pill::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--fg);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: note-ripple 6s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { .lifting .note-pill { border-color: var(--muted); animation: none; } }
+.rippling .note-pill::after { animation-delay: 3s; }
+@keyframes note-ripple {
+  0% { opacity: 0; transform: none; }
+  20% { opacity: 0.35; }
+  75%, 100% { opacity: 0; transform: scale(1.24, 1.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rippling .note-pill { border-color: var(--muted); }
+  .rippling .note-pill::before, .rippling .note-pill::after { animation: none; }
+}
 .note-badge:active .note-pill { background: var(--faint); }
 .note-verses { min-height: 0.8rem; font-size: 0.75rem; line-height: 0.8rem; text-align: center; }
 

@@ -109,7 +109,7 @@ function VerseCard({ book, c, v, current, onOpenNotes, onShare, onReact, onWrite
   const noteRanges = notes?.noteRanges[c - 1]?.[v - 1] ?? []
   const noteCount = noteRanges.length
   // On the last verse of a passage its note is worth reading: the button
-  // lifts now and then until you've read it.
+  // ripples softly until you've read it.
   const finished = passageEndingAt(noteRanges, c, v)
   const { isNoteRead } = useReadNotes()
   const inviting = finished !== undefined && !isNoteRead(book, finished)
@@ -169,7 +169,7 @@ function VerseCard({ book, c, v, current, onOpenNotes, onShare, onReact, onWrite
         <span className="sr-only"> ({noteLabel})</span>
       </button>
 
-      <button type="button" className={`note-badge${inviting && current ? ' lifting' : ''}`} onClick={openNotes} tabIndex={-1} aria-hidden="true">
+      <button type="button" className={`note-badge${inviting && current ? ' rippling' : ''}`} onClick={openNotes} tabIndex={-1} aria-hidden="true">
         <span className="note-pill">
           <NotesIcon size={22} />
         </span>
