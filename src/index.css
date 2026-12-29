@@ -267,24 +267,43 @@ button { font: inherit; color: inherit; }
 .verse.size-s  { font-size: calc(1.15rem * var(--verse-scale) * var(--fit, 1)); line-height: 1.45; }
 .verse.size-xs { font-size: calc(1rem * var(--verse-scale) * var(--fit, 1)); line-height: 1.45; }
 
+/* The notes button, with the verses its notes cover in small text below. One
+   line keeps it level with the pencil and the reaction. The text sits on the
+   bottom edge, so if it ever wraps it pushes the button up. */
 .note-badge {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 0.75rem);
+  bottom: var(--safe-bottom);
+  max-width: calc(100% - 2 * (0.9rem + 52px + 0.4rem)); /* between the pencil and the reaction */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.note-pill {
+  display: grid;
+  place-items: center;
   min-width: 96px;
-  min-height: 52px;
-  padding: 0 1.25rem;
+  height: 46px;
   border: 1px solid var(--faint);
   border-radius: 999px;
-  background: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-size: 0.95rem;
-  color: var(--muted);
 }
-.note-badge:active { background: var(--faint); }
+/* The last verse of a passage whose note you haven't read: the button lifts as
+   the card lands, then every 10 seconds while you stay. The delay is the time
+   the card takes to slide in (SNAP_MS in SnapPager). */
+.lifting .note-pill { animation: note-lift 10s cubic-bezier(0.3, 0.7, 0.3, 1) 200ms infinite; }
+@keyframes note-lift {
+  0%, 6.4%, 11%, 100% { transform: none; }
+  3.2% { transform: translateY(-7px); }
+  8.4% { transform: translateY(-2.5px); }
+}
+@media (prefers-reduced-motion: reduce) { .lifting .note-pill { border-color: var(--muted); animation: none; } }
+.note-badge:active .note-pill { background: var(--faint); }
+.note-verses { min-height: 0.8rem; font-size: 0.75rem; line-height: 0.8rem; text-align: center; }
 
 /* Reaction button, bottom right, level with the notes button. */
 .card-react {
@@ -557,34 +576,6 @@ button { font: inherit; color: inherit; }
 /* ---- Bottom sheet ---------------------------------------------------------- */
 
 .sheet-root { position: fixed; inset: 0; z-index: 20; }
-
-/* One-handed close, offered after a flick down on the notes. */
-.flick-close-away { position: absolute; inset: 0; z-index: 1; background: rgb(0 0 0 / 0.25); animation: fade-in 160ms ease-out; }
-.flick-close {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: calc(var(--safe-bottom) + 1.5rem);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 56px;
-  padding: 0 1.6rem 0 1.25rem;
-  border: 1px solid var(--faint);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-  font-size: 1rem;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
-  cursor: pointer;
-  animation: flick-close-in 200ms cubic-bezier(0.22, 0.9, 0.3, 1);
-}
-.flick-close:active { background: var(--faint); }
-.flick-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@keyframes flick-close-in { from { opacity: 0; transform: translate(-50%, 16px) scale(0.9); } }
-@media (prefers-reduced-motion: reduce) { .flick-close, .flick-close-away { animation: none; } }
 
 .sheet-backdrop {
   position: absolute;
@@ -1326,3 +1317,56 @@ button { font: inherit; color: inherit; }
 .settings-link .settings-link-hint { font-size: 0.8rem; color: var(--muted); }
 .settings-link.danger { color: var(--danger); }
 .settings-status { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--fg); }
+
+/* Search */
+/* Stays in view: Books opens scrolled to the book you're in. */
+.search-open {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  box-shadow: 0 0 0 0.6rem var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 1rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.search-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search-tools { display: flex; flex-direction: column; gap: 0.75rem; }
+.search-refs { margin-top: 0.5rem; }
+.search-status { min-height: 1.2em; margin: 0.9rem 0 0.25rem; font-size: 0.8rem; color: var(--muted); }
+.search-text { font-family: var(--serif); font-size: calc(1rem * var(--verse-scale)); line-height: 1.5; overflow-wrap: anywhere; }
+.search-text mark { background: none; color: var(--accent); font-weight: 600; }
+.search-more { display: block; margin: 1.25rem auto; }
+
+/* A linked passage in a pop-up over the notes */
+.preview { display: flex; flex-direction: column; max-height: 70dvh; }
+.preview-title { flex: none; margin: 0; padding: 0.25rem 0.5rem 0.6rem; font-family: var(--sans); font-size: 0.9rem; font-weight: 600; color: var(--accent); }
+.preview-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.5rem;
+  font-family: var(--serif);
+  font-size: calc(1.15rem * var(--verse-scale));
+  line-height: 1.55;
+}
+.preview-text p { margin: 0 0 0.5em; white-space: pre-line; }
+.preview-text sup { margin-right: 0.35em; font-family: var(--sans); font-size: 0.65em; color: var(--muted); }
+.preview-text .red-letter { color: var(--red); }
+.preview-buttons { flex: none; display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.preview-buttons .action { flex: 1; justify-content: center; margin: 0; }
+.preview-go { color: var(--accent); font-weight: 600; }
+
+/* At the very end of the notes. */
+.sheet-end-close { display: block; min-height: 48px; margin: 1.5rem auto 0; }

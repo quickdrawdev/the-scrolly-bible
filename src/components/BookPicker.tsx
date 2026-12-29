@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { BOOKS, BOOK_BY_ID, type Book } from '../lib/books'
 import { chapterOf, MAX_PINS, percentRead, readFillStyle, useReading, type Pin, type Stats } from '../lib/reading'
-import { PinIcon } from './icons'
+import { PinIcon, SearchIcon } from './icons'
 import { useLongPress } from '../lib/useLongPress'
 import { ActionSheet } from './ActionSheet'
 import { Panel } from './Panel'
@@ -13,6 +13,7 @@ type Props = {
   /** Whether the feed is away from the reading place (shows Continue reading). */
   awayFromPlace: boolean
   onClose: () => void
+  onSearch: () => void
   /** Go to a card by key, e.g. "JHN.3.16". */
   onJump: (key: string) => void
   /** Go to the reading place. */
@@ -63,6 +64,10 @@ export function BookPicker(props: Props) {
 
   return (
     <Panel title="Books" label="Choose a book" onClose={onClose}>
+      <button type="button" className="search-open" onClick={props.onSearch}>
+        <SearchIcon size={18} />
+        Search the Bible and notes
+      </button>
       <ProgressSummary {...props} />
       <BookGrid
         current={currentBook}

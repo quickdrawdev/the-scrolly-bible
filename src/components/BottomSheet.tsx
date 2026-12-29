@@ -1,4 +1,3 @@
-import { CloseIcon } from './icons'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 export type BottomSheetHandle = {
@@ -22,7 +21,7 @@ type Snap = 'half' | 'full' | 'closed'
 
 const HALF_RATIO = 0.14 // half-open sheet leaves the top 14% of the screen visible
 const ANIM_MS = 280
-// A flick down on the notes, while they're at the top, offers a Close button.
+// A flick down on the notes, while they're at the top, closes them.
 const FLICK_MIN_PX = 50
 const FLICK_MAX_MS = 350
 const EASE = 'cubic-bezier(0.22, 0.9, 0.3, 1)'
@@ -33,8 +32,8 @@ const EASE = 'cubic-bezier(0.22, 0.9, 0.3, 1)'
  * The body scrolls on its own, so only the header is a drag handle.
  *
  * For one-handed use, a quick flick down on the body while it's scrolled to
- * the top shows a Close button near the bottom of the screen. Tapping
- * anywhere else hides it again, so a stray flick never closes the sheet.
+ * the top closes the sheet too. A slower drag, or one that starts further
+ * down the notes, only scrolls.
  */
 export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -48,7 +47,6 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
     onClosedRef.current = onClosed
   })
   const bodyRef = useRef<HTMLDivElement>(null)
-  const [offerClose, setOfferClose] = useState(false)
   const flick = useRef<{ x: number; y: number; t: number } | null>(null)
   const drag = useRef<{ id: number; startY: number; baseY: number; lastY: number; lastT: number; velocity: number } | null>(null)
 
@@ -121,7 +119,7 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
     if (!start || !touch) return
     const dy = touch.clientY - start.y
     const dx = Math.abs(touch.clientX - start.x)
-    if (dy >= FLICK_MIN_PX && dx < dy && e.timeStamp - start.t <= FLICK_MAX_MS) setOfferClose(true)
+    if (dy >= FLICK_MIN_PX && dx < dy && e.timeStamp - start.t <= FLICK_MAX_MS) close()
   }
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -197,17 +195,6 @@ export function BottomSheet({ ref, label, header, children, onClosed }: Props) {
           {children}
         </div>
       </div>
-
-      {offerClose && snap !== 'closed' && (
-        <>
-          {/* Catches a tap anywhere else, which hides the button. */}
-          <div className="flick-close-away" onClick={() => setOfferClose(false)} aria-hidden="true" />
-          <button type="button" className="flick-close" onClick={close}>
-            <CloseIcon />
-            Close notes
-          </button>
-        </>
-      )}
     </div>
   )
 }

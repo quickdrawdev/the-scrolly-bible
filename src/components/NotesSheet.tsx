@@ -1,13 +1,17 @@
-import { useMemo, type RefObject } from 'react'
+import { useEffect, useMemo, type RefObject } from 'react'
 import { abbreviationsIn } from '../lib/abbreviations'
 import { useBsb, useNotes, type Article, type Note } from '../lib/data'
-import { dataRefStart, formatCvRange, formatVerse, isRange, refName } from '../lib/refs'
+import { formatCvRange, formatVerse, isRange, refName } from '../lib/refs'
+import { useReadNotes } from '../lib/readNotes'
 import { sanitizeNoteHtml } from '../lib/sanitize'
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet'
 import { VerseText } from './VerseText'
 
 /** What the sheet shows: a verse's notes, or one linked note/article. */
 export type SheetView = { kind: 'verse'; book: string; c: number; v: number } | { kind: 'item'; book: string; id: string }
+
+/** Notes on screen this long count as read, like verses. A stray tap doesn't. */
+const READ_AFTER_MS = 2000
 
 type Props = {
   sheetRef: RefObject<BottomSheetHandle | null>
@@ -16,17 +20,28 @@ type Props = {
   onBack: () => void
   onClose: () => void
   onClosed: () => void
-  /** A Bible reference was tapped: "JHN.1.14". */
+  /** Go to a verse: "JHN.1.14". */
   onJump: (key: string) => void
+  /** A Bible reference was tapped: "JHN.1.14" or "JHN.1.14-JHN.1.18". */
+  onRef: (dataRef: string) => void
   /** A link to another note, article or intro was tapped (its data-item id). */
   onItem: (linkId: string) => void
 }
 
-export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump, onItem }: Props) {
+export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump, onRef, onItem }: Props) {
   const view = views[views.length - 1]
   const notes = useNotes(view.book)
   const item = view.kind === 'item' && notes ? findItem(notes.notes, notes.articles, view.id) : undefined
   const title = view.kind === 'verse' ? formatVerse(view.book, view.c, view.v) : item ? itemTitle(view.book, item) : ''
+
+  const { markNotesRead } = useReadNotes()
+  useEffect(() => {
+    if (!notes) return
+    const shown =
+      view.kind === 'verse' ? notes.notes.filter((n) => covers(n, view.c, view.v)) : notes.notes.filter((n) => n.id === view.id)
+    const t = window.setTimeout(() => markNotesRead(view.book, shown), READ_AFTER_MS)
+    return () => window.clearTimeout(t)
+  }, [notes, view, markNotesRead])
 
   // One click handler for every link inside the notes.
   const onClick = (e: React.MouseEvent) => {
@@ -35,7 +50,7 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
     const linked = target.closest('a[data-item]')
     if (ref) {
       e.preventDefault()
-      onJump(dataRefStart(ref.getAttribute('data-ref')!))
+      onRef(ref.getAttribute('data-ref')!)
     } else if (linked) {
       e.preventDefault()
       onItem(linked.getAttribute('data-item')!)
@@ -88,6 +103,10 @@ export function NotesSheet({ sheetRef, views, onBack, onClose, onClosed, onJump,
           Study notes from the Tyndale Open Study Notes, © Tyndale House Publishers, CC BY-SA 4.0. Notes quote the New
           Living Translation, so their wording can differ from the BSB.
         </p>
+        {/* Within thumb's reach once you've read to the end. */}
+        <button type="button" className="pill sheet-end-close" onClick={onClose}>
+          Close notes
+        </button>
       </div>
     </BottomSheet>
   )

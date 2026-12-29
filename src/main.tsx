@@ -13,6 +13,7 @@ import { applyTextScale, applyTheme, loadSettings, SettingsProvider } from './li
 import { loadMyNotes, MyNotesProvider } from './lib/myNotes'
 import { loadReactions, ReactionsProvider } from './lib/reactions'
 import { loadReading, ReadingProvider } from './lib/reading'
+import { loadReadNotes, ReadNotesProvider } from './lib/readNotes'
 import { getPosition } from './lib/storage'
 
 const root = createRoot(document.getElementById('root')!)
@@ -34,8 +35,8 @@ async function followSystemFontSize() {
 
 // Everything the first screen needs is loaded before the first render, so
 // the theme, text size and reading position are right from the start.
-Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), loadReactions(), loadReading(), followSystemFontSize()]).then(
-  ([counts, position, settings, bookmarks, myNotes, reactions, reading]) => {
+Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadMyNotes(), loadReactions(), loadReading(), loadReadNotes(), followSystemFontSize()]).then(
+  ([counts, position, settings, bookmarks, myNotes, reactions, reading, readNotes]) => {
     const feed = buildFeed(counts, BSB_OMITTED_VERSES)
     const start = findIndex(feed, position)
     applyTheme(settings.theme)
@@ -48,7 +49,9 @@ Promise.all([loadCounts(), getPosition(), loadSettings(), loadBookmarks(), loadM
               <MyNotesProvider initial={myNotes}>
                 <ReactionsProvider initial={reactions}>
                   <ReadingProvider counts={counts} initial={reading} startKey={itemKey(feed.items[start])}>
-                    <App feed={feed} initialIndex={start} />
+                    <ReadNotesProvider initial={readNotes}>
+                      <App feed={feed} initialIndex={start} />
+                    </ReadNotesProvider>
                   </ReadingProvider>
                 </ReactionsProvider>
               </MyNotesProvider>

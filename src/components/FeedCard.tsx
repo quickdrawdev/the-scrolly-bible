@@ -3,7 +3,8 @@ import { BOOK_BY_ID } from '../lib/books'
 import { useBsb, useNotes } from '../lib/data'
 import type { FeedItem } from '../lib/feed'
 import { useBookmarkActions } from '../lib/bookmarks'
-import { formatVerse } from '../lib/refs'
+import { formatCoverage, formatCvRange, formatVerse, passageEndingAt } from '../lib/refs'
+import { useReadNotes } from '../lib/readNotes'
 import { useMyNotes } from '../lib/myNotes'
 import { useSettings } from '../lib/settings'
 import { useFit } from '../lib/useFit'
@@ -13,6 +14,8 @@ import { VerseText } from './VerseText'
 
 type Props = {
   item: FeedItem
+  /** Whether this is the card on screen, not one waiting above or below. */
+  current: boolean
   onReadIntro: (book: string) => void
   onOpenNotes: (book: string, c: number, v: number) => void
   /** The share button: the system share sheet with the verse and its reference. */
@@ -23,11 +26,11 @@ type Props = {
   onWriteNote: (book: string, c: number, v: number) => void
 }
 
-export function FeedCard({ item, onReadIntro, onOpenNotes, onShare, onReact, onWriteNote }: Props) {
+export function FeedCard({ item, current, onReadIntro, onOpenNotes, onShare, onReact, onWriteNote }: Props) {
   if (item.kind === 'book') return <BookCard book={item.book} onReadIntro={onReadIntro} />
   if (item.kind === 'chapter') return <ChapterCard book={item.book} c={item.c} />
   return (
-    <VerseCard book={item.book} c={item.c} v={item.v} onOpenNotes={onOpenNotes} onShare={onShare} onReact={onReact} onWriteNote={onWriteNote} />
+    <VerseCard book={item.book} c={item.c} v={item.v} current={current} onOpenNotes={onOpenNotes} onShare={onShare} onReact={onReact} onWriteNote={onWriteNote} />
   )
 }
 
@@ -87,13 +90,14 @@ type VerseCardProps = {
   book: string
   c: number
   v: number
+  current: boolean
   onOpenNotes: Props['onOpenNotes']
   onShare: Props['onShare']
   onReact: Props['onReact']
   onWriteNote: Props['onWriteNote']
 }
 
-function VerseCard({ book, c, v, onOpenNotes, onShare, onReact, onWriteNote }: VerseCardProps) {
+function VerseCard({ book, c, v, current, onOpenNotes, onShare, onReact, onWriteNote }: VerseCardProps) {
   const bsb = useBsb(book)
   const notes = useNotes(book)
   const text = bsb?.chapters[c - 1]?.[v - 1]
@@ -102,7 +106,13 @@ function VerseCard({ book, c, v, onOpenNotes, onShare, onReact, onWriteNote }: V
   // chapter card (the book card replaces it), so its verse 1 shows it.
   const showHeadings = v > 1 || c === 1
   const headings = showHeadings ? (bsb?.headings.filter(([hc, hv]) => hc === c && hv === v).map((h) => h[2]) ?? []) : []
-  const noteCount = notes?.noteCounts[c - 1]?.[v - 1] ?? 0
+  const noteRanges = notes?.noteRanges[c - 1]?.[v - 1] ?? []
+  const noteCount = noteRanges.length
+  // On the last verse of a passage its note is worth reading: the button
+  // lifts now and then until you've read it.
+  const finished = passageEndingAt(noteRanges, c, v)
+  const { isNoteRead } = useReadNotes()
+  const inviting = finished !== undefined && !isNoteRead(book, finished)
   const reference = formatVerse(book, c, v)
   const key = `${book}.${c}.${v}`
   const bookmarks = useBookmarkActions()
@@ -111,7 +121,8 @@ function VerseCard({ book, c, v, onOpenNotes, onShare, onReact, onWriteNote }: V
   const reaction = reactionById(useReactions().reactions[key]?.id)
   const openNotes = () => onOpenNotes(book, c, v)
   const noteLabel = [
-    noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}` : 'No study notes',
+    noteCount ? `${noteCount} study ${noteCount === 1 ? 'note' : 'notes'}, on ${noteRanges.map((r) => formatCvRange(r.start, r.end)).join(' and ')}` : 'No study notes',
+    finished ? `end of ${formatCvRange(finished.start, finished.end)}` : '',
     hasMyNote ? 'your note' : '',
   ]
     .filter(Boolean)
@@ -158,9 +169,11 @@ function VerseCard({ book, c, v, onOpenNotes, onShare, onReact, onWriteNote }: V
         <span className="sr-only"> ({noteLabel})</span>
       </button>
 
-      <button type="button" className="note-badge" onClick={openNotes} tabIndex={-1} aria-hidden="true">
-        <NotesIcon size={22} />
-        {noteCount > 0 && <span>{noteCount}</span>}
+      <button type="button" className={`note-badge${inviting && current ? ' lifting' : ''}`} onClick={openNotes} tabIndex={-1} aria-hidden="true">
+        <span className="note-pill">
+          <NotesIcon size={22} />
+        </span>
+        <span className="note-verses">{formatCoverage(noteRanges, finished)}</span>
       </button>
 
       <button

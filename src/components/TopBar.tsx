@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
-import { BookmarkIcon, BooksIcon, MoreIcon, SettingsIcon } from './icons'
+import { BookmarkIcon, BooksIcon, MoreIcon, SearchIcon, SettingsIcon } from './icons'
 
 type Props = {
   onBooks: () => void
+  onSearch: () => void
   onBookmarks: () => void
   onSettings: () => void
 }
 
 /** Floating buttons in the top corners of the feed. */
-export function TopBar({ onBooks, onBookmarks, onSettings }: Props) {
+export function TopBar({ onBooks, onSearch, onBookmarks, onSettings }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -42,6 +43,10 @@ export function TopBar({ onBooks, onBookmarks, onSettings }: Props) {
         <>
           <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
           <div className="menu" role="menu">
+            <button type="button" role="menuitem" className="menu-item" onClick={choose(onSearch)}>
+              <SearchIcon size={20} />
+              Search
+            </button>
             <button type="button" role="menuitem" className="menu-item" onClick={choose(onBookmarks)}>
               <BookmarkIcon size={20} />
               Bookmarks

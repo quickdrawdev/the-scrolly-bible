@@ -4,6 +4,8 @@ import { BOOK_BY_ID } from './books'
 
 export type VerseRef = { book: string; c: number; v: number }
 
+type CvRange = { start: string; end: string }
+
 /** "Psalms" reads as "Psalm" in a single reference: "Psalm 23:1". */
 export const refName = (bookId: string) => {
   const name = BOOK_BY_ID.get(bookId)?.name ?? bookId
@@ -22,6 +24,28 @@ export function formatCvRange(start: string, end: string): string {
   const [sc] = start.split(':')
   const [ec, ev] = end.split(':')
   return sc === ec ? `${start}–${ev}` : `${start}–${end}`
+}
+
+/**
+ * The passage that ends at this verse, if a note covers one: the shortest, when
+ * several do. A note on just this verse doesn't count. `ranges` has the
+ * shortest passage first.
+ */
+export const passageEndingAt = (ranges: CvRange[], c: number, v: number) =>
+  ranges.find((r) => isRange(r.start, r.end) && r.end === `${c}:${v}`)
+
+/**
+ * The verses a verse's notes cover, for the text below the notes button:
+ * "v. 16" or "vv. 16–18", or "7:11–8:4" when it runs into another chapter.
+ * Shows the first of `ranges` unless told which. "+1" counts the other notes.
+ */
+export function formatCoverage(ranges: CvRange[], shown: CvRange | undefined = ranges[0]): string {
+  if (!shown) return ''
+  const { start, end } = shown
+  const [sc, sv] = start.split(':')
+  const [ec, ev] = end.split(':')
+  const verses = sc !== ec ? `${start}–${end}` : sv === ev ? `v. ${sv}` : `vv. ${sv}–${ev}`
+  return ranges.length > 1 ? `${verses} +${ranges.length - 1}` : verses
 }
 
 export const isRange = (start: string, end: string) => start !== end

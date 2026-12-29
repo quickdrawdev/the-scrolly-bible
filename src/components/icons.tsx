@@ -21,6 +21,13 @@ export const BooksIcon = () => (
   </svg>
 )
 
+export const SearchIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...base} width={size} height={size}>
+    <circle cx="10.5" cy="10.5" r="6.5" {...stroke} />
+    <path d="M15.5 15.5L20.5 20.5" {...stroke} />
+  </svg>
+)
+
 export const MoreIcon = () => (
   <svg {...base}>
     <circle cx="5" cy="12" r="1.6" fill="currentColor" />

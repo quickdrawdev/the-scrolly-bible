@@ -22,14 +22,17 @@ export type BsbBook = {
 export type Note = { id: string; start: string; end: string; html: string }
 export type Article = Note & { kind: 'theme' | 'profile'; title: string }
 
+/** The passage a note covers: "3:16" to "3:21". */
+export type NoteRange = { start: string; end: string }
+
 export type NotesBook = {
   book: string
   introSummary: string
   intro: string
   notes: Note[]
   articles: Article[]
-  /** Added on load: noteCounts[c-1][v-1] = number of notes covering that verse. */
-  noteCounts: number[][]
+  /** Added on load: noteRanges[c-1][v-1] = the notes covering that verse, shortest passage first. */
+  noteRanges: NoteRange[][][]
 }
 
 /** Verse slots per chapter for every book: { GEN: [31, 25, ...] } */
@@ -70,28 +73,38 @@ export const loadBsb = (book: string) =>
     return { ...raw, redByVerse }
   })
 export const loadNotes = (book: string) =>
-  load<NotesBook>(`notes/${book}.json`, (raw: Omit<NotesBook, 'noteCounts'>) => ({
+  load<NotesBook>(`notes/${book}.json`, (raw: Omit<NotesBook, 'noteRanges'>) => ({
     ...raw,
-    noteCounts: countNotes(raw.notes, raw.book),
+    noteRanges: rangesByVerse(raw.notes, raw.book),
   }))
+
+/** A notes file straight from disk, for search. Not kept: all 66 are large. */
+export async function loadNotesFile(book: string): Promise<Omit<NotesBook, 'noteRanges'>> {
+  const res = await fetch(`./data/notes/${book}.json`)
+  if (!res.ok) throw new Error(`Could not load notes/${book}.json (${res.status})`)
+  return res.json()
+}
 
 /** "3:16" -> [3, 16] */
 export const parseCv = (s: string) => s.split(':').map(Number) as [number, number]
 
-function countNotes(notes: Note[], book: string): number[][] {
-  const counts: number[][] = []
+function rangesByVerse(notes: Note[], book: string): NoteRange[][][] {
+  const byVerse: (NoteRange & { size: number })[][][] = []
   const chapterSizes = (resolved.get('bsb/counts.json') as VerseCounts | undefined)?.[book] ?? []
   for (const n of notes) {
     const [sc, sv] = parseCv(n.start)
     const [ec, ev] = parseCv(n.end)
+    let size = ev - sv
+    for (let c = sc; c < ec; c++) size += chapterSizes[c - 1] ?? 0
     for (let c = sc; c <= ec; c++) {
       const first = c === sc ? sv : 1
       const last = c === ec ? ev : (chapterSizes[c - 1] ?? ev)
-      const row = (counts[c - 1] ??= [])
-      for (let v = first; v <= last; v++) row[v - 1] = (row[v - 1] ?? 0) + 1
+      const row = (byVerse[c - 1] ??= [])
+      for (let v = first; v <= last; v++) (row[v - 1] ??= []).push({ start: n.start, end: n.end, size })
     }
   }
-  return counts
+  for (const row of byVerse) row?.forEach((ranges) => ranges.sort((a, b) => a.size - b.size))
+  return byVerse
 }
 
 /**

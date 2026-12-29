@@ -6,6 +6,7 @@ import { useBookmarks } from '../lib/bookmarks'
 import { useConfirm } from '../lib/confirm'
 import { useMyNotes } from '../lib/myNotes'
 import { percentRead, useReading } from '../lib/reading'
+import { useReadNotes } from '../lib/readNotes'
 import { Panel } from './Panel'
 import { Segmented } from './Segmented'
 import { askPermission, canRemind, describeTime, reminderTimes } from '../lib/reminders'
@@ -246,6 +247,7 @@ function ReminderSettings() {
 function DataSettings() {
   const confirm = useConfirm()
   const reading = useReading()
+  const { resetReadNotes } = useReadNotes()
   const bookmarkCount = useBookmarks().bookmarks.length
   const noteCount = Object.keys(useMyNotes().notes).length
   const fileRef = useRef<HTMLInputElement>(null)
@@ -286,7 +288,10 @@ function DataSettings() {
       message: 'This clears which verses you’ve read. Your reading place, bookmarks and notes stay. Back up first if you want to keep a record.',
       confirmLabel: 'Clear reading progress',
     })
-    if (ok) reading.resetProgress()
+    if (ok) {
+      reading.resetProgress()
+      resetReadNotes()
+    }
   }
 
   return (

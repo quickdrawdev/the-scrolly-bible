@@ -10,10 +10,12 @@ import { FeedCard } from './components/FeedCard'
 import { BackIcon, JumpDownIcon } from './components/icons'
 import { IntroPanel } from './components/IntroPanel'
 import { NotesSheet, type SheetView } from './components/NotesSheet'
+import { SearchPanel, type SearchState } from './components/SearchPanel'
 import { SettingsPanel } from './components/SettingsPanel'
 import { SnapPager } from './components/SnapPager'
 import { TopBar } from './components/TopBar'
 import { ReactionPicker } from './components/ReactionPicker'
+import { VersePreview } from './components/VersePreview'
 import { NoteEditor } from './components/NoteEditor'
 import { loadBsb, loadItems } from './lib/data'
 import { findIndex, itemKey, type Feed } from './lib/feed'
@@ -28,7 +30,7 @@ import { setPosition } from './lib/storage'
 import type { FeedItem } from './lib/feed'
 
 /** Full-screen panels. About opens on top of Settings. */
-type PanelName = 'picker' | 'bookmarks' | 'settings' | 'about'
+type PanelName = 'picker' | 'search' | 'bookmarks' | 'settings' | 'about'
 
 type Props = { feed: Feed; initialIndex: number }
 
@@ -42,6 +44,9 @@ export default function App({ feed, initialIndex }: Props) {
   const [panels, setPanels] = useState<PanelName[]>([])
   const [introBook, setIntroBook] = useState<string | null>(null)
   const [sheetViews, setSheetViews] = useState<SheetView[] | null>(null)
+  /** A reference tapped in the notes, shown in a pop-up. */
+  const [previewRef, setPreviewRef] = useState<string | null>(null)
+  const [search, setSearch] = useState<SearchState>({ query: '', searchIn: 'verses' })
   const [reactFor, setReactFor] = useState<VerseRef | null>(null)
   const [noteFor, setNoteFor] = useState<VerseRef | null>(null)
   const noteBack = useRef<(() => void) | null>(null)
@@ -82,6 +87,7 @@ export default function App({ feed, initialIndex }: Props) {
     const listener = NativeApp.addListener('backButton', () => {
       if (noteFor) noteBack.current?.()
       else if (reactFor) setReactFor(null)
+      else if (previewRef) setPreviewRef(null)
       else if (sheetViews && sheetViews.length > 1) setSheetViews(sheetViews.slice(0, -1))
       else if (sheetViews) closeSheet()
       else if (introBook) setIntroBook(null)
@@ -89,7 +95,7 @@ export default function App({ feed, initialIndex }: Props) {
       else void NativeApp.exitApp()
     })
     return () => void listener.then((l) => l.remove())
-  }, [noteFor, reactFor, sheetViews, introBook, panels, closeSheet])
+  }, [noteFor, reactFor, previewRef, sheetViews, introBook, panels, closeSheet])
 
   const onSettle = useCallback(
     (i: number) => {
@@ -132,6 +138,7 @@ export default function App({ feed, initialIndex }: Props) {
       if (target !== placeIndex) startTangent()
       follow(null) // a jump leaves any pin you were reading on from
       closeSheet()
+      setPreviewRef(null)
       setIntroBook(null)
       setPanels([])
       setIndex(target)
@@ -139,7 +146,7 @@ export default function App({ feed, initialIndex }: Props) {
     },
     [feed, placeIndex, startTangent, follow, closeSheet],
   )
-  const followReference = goTo
+  const closePreview = useCallback(() => setPreviewRef(null), [])
 
   /** Open a pin: like any jump, but the pin then moves as you swipe on. */
   const openPin = (pin: { id: string; key: string }) => {
@@ -226,6 +233,7 @@ export default function App({ feed, initialIndex }: Props) {
         renderPage={(i) => (
           <FeedCard
             item={feed.items[i]}
+            current={i === index}
             onReadIntro={setIntroBook}
             onOpenNotes={openNotes}
             onShare={(book, c, v) => void shareVerse({ book, c, v })}
@@ -248,6 +256,7 @@ export default function App({ feed, initialIndex }: Props) {
       {!overlayOpen && (
         <TopBar
           onBooks={() => openPanel('picker')}
+          onSearch={() => openPanel('search')}
           onBookmarks={() => openPanel('bookmarks')}
           onSettings={() => openPanel('settings')}
         />
@@ -283,6 +292,7 @@ export default function App({ feed, initialIndex }: Props) {
           currentChapter={currentChapter}
           awayFromPlace={placeIndex !== index}
           onClose={closePanels}
+          onSearch={() => setPanels(['search'])}
           onJump={goTo}
           onContinue={returnToPlace}
           onOpenPin={openPin}
@@ -293,12 +303,25 @@ export default function App({ feed, initialIndex }: Props) {
           }}
         />
       )}
+      {panel === 'search' && (
+        <SearchPanel
+          state={search}
+          onChange={setSearch}
+          // Escape also reaches this panel when a note is open on top of it.
+          onClose={() => !sheetViews && !introBook && closePanels()}
+          onJump={goTo}
+          onOpenNote={(hit) => {
+            if (hit.kind === 'intro') setIntroBook(hit.book)
+            else setSheetViews([{ kind: 'item', book: hit.book, id: hit.id }])
+          }}
+        />
+      )}
       {panel === 'bookmarks' && <BookmarksPanel onClose={closePanels} onJump={(key) => goTo(key)} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanels} onAbout={() => openPanel('about')} />}
       {panel === 'about' && <AboutPanel onClose={closePanels} onBack={popPanel} />}
 
       {introBook && (
-        <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onJump={followReference} onItem={openItem} />
+        <IntroPanel book={introBook} onClose={() => setIntroBook(null)} onRef={setPreviewRef} onItem={openItem} />
       )}
 
       {sheetViews && (
@@ -308,10 +331,13 @@ export default function App({ feed, initialIndex }: Props) {
           onBack={() => setSheetViews(sheetViews.slice(0, -1))}
           onClose={closeSheet}
           onClosed={() => setSheetViews(null)}
-          onJump={followReference}
+          onJump={goTo}
+          onRef={setPreviewRef}
           onItem={openItem}
         />
       )}
+
+      {previewRef && <VersePreview key={previewRef} dataRef={previewRef} onClose={closePreview} onJump={goTo} />}
 
       {reactFor && <ReactionPicker verse={reactFor} onClose={closeReactions} />}
 

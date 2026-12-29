@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { BackIcon, CloseIcon } from './icons'
 
 type Props = {
@@ -8,15 +8,23 @@ type Props = {
   onClose: () => void
   /** Shows a back arrow on the left when set. */
   onBack?: () => void
+  /** What to focus when the panel opens, instead of the close button. */
+  initialFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }
 
 /** Full-screen panel that slides up over the feed. Escape closes it. */
-export function Panel({ title, label, onClose, onBack, children }: Props) {
+export function Panel({ title, label, onClose, onBack, initialFocus, children }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
+  // Only when it opens: focusing again on a later render would take the
+  // keyboard away from a search box.
   useEffect(() => {
-    closeRef.current?.focus()
+    ;(initialFocus?.current ?? closeRef.current)?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (onBack ?? onClose)()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
